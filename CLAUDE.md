@@ -9,9 +9,10 @@ https://eljorge788.github.io/Iron-canteen/ (repo name has a capital I; Pages pat
 - `manifest.webmanifest` and `icons/`: home-screen install. `icons/badge.svg` is the master logo (steel canteen, leather strap, aqua water); PNGs are exported from it with rsvg-convert (maskable = the badge scaled to 80% on the same ground).
 
 ## Data
-Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":{mode:'train'|'rest', goal, entries:[{oz, ts, drink?, raw?, caf?}]}}, set:{bottle, goalT, goalR, dayGoal?:[7 oz-or-null, 0=Sun], train:[weekday numbers, 0=Sun], times:["HH:MM"...], theme, profile?}}`.
+Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":{mode:'train'|'rest', goal, entries:[{oz, ts, drink?, raw?, caf?}]}}, set:{bottles:[{id,name,oz}], defB, curB, bottle, goalT, goalR, dayGoal?:[7 oz-or-null, 0=Sun], train:[weekday numbers, 0=Sun], times:["HH:MM"...], theme, profile?}}`.
 - Each day stores the `goal` it started with (`goalFor(mode, weekday)`); older saves get one stamped on load. `goalOf(d)` reads it. Switching Training/Rest updates today's goal only.
 - `set.dayGoal` comes from the goal calculator (per-weekday training goals); editing the training goal by hand clears it.
+- Bottles: `fixBottles()` migrates the old single `set.bottle` into `set.bottles` and keeps `set.bottle` equal to the default bottle's size (used for pace and fill marks). `curB` is the bottle picked for logging. Water entries from a bottle carry `b` (id), `bn` (name at the time) and `part` ('full'|'half'). Bottle names are user text: always pass them through `esc()` before they go into HTML.
 - `oz` is the amount credited as water. For drinks, `raw` is the size drunk, `drink` an id from `DRINKS`, `caf` mg of caffeine.
 - Keep the key and record shapes backward compatible so updates never wipe anyone's history. Never remove a `DRINKS` id; old entries refer to it.
 - New days take their mode from `set.train`; changing settings never rewrites past days.

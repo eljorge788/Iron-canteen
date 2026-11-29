@@ -120,6 +120,17 @@ details.set[open]>summary::after{content:"–"}
 .res ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 .res li{margin:2px 0}
 .hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.bpick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scroll-snap-type:x proximity}
+.bpick button{flex:none;scroll-snap-align:start;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 14px;font-size:15px}
+.bpick button small{font-weight:500;color:var(--mute);font-size:13px}
+.bpick button[aria-pressed=true]{border-color:var(--aqua);background:color-mix(in srgb,var(--aqua) 14%,var(--card))}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) 5.5em auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.brow:last-of-type{border:0}
+.brow input{width:100%}
+.brow button{min-height:40px;padding:6px 10px;font-size:14px}
+.brow .def[aria-pressed=true]{background:var(--aqua);color:#062635;border-color:var(--aqua)}
+.brow .rm{color:var(--mute)}
+@media(max-width:420px){.brow{grid-template-columns:minmax(0,1fr) 5em;}.brow .def,.brow .rm{grid-row:2}}
 #calcBox .field{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
 .seg button{white-space:nowrap}
 .toast{visibility:hidden}.toast.on{visibility:visible}
@@ -172,6 +183,7 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
 
 <main class="wrap">
   <section class="band">
+    <div class="bpick" id="bPick" role="group" aria-label="Which bottle" hidden></div>
     <div class="add">
       <button class="go" id="addFull">+ Full bottle</button>
       <button id="addHalf">+ Half</button>
@@ -246,7 +258,10 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
     <details class="set" id="setBox">
       <summary>Settings</summary>
       <div class="setb">
-        <div class="field"><label for="sBottle">Bottle size (oz)</label><input id="sBottle" type="number" inputmode="decimal" min="4" max="128"></div>
+        <h2 style="font-size:18px;margin:4px 0 2px">Your bottles</h2>
+        <p class="hint">Add every bottle or cup you drink from. The default one is used for your pace and the fill marks.</p>
+        <div id="sBottles"></div>
+        <button type="button" id="sAddB" style="margin:8px 0 12px">+ Add bottle</button>
         <div class="field"><label for="sGoalT">Training day goal (oz)</label><input id="sGoalT" type="number" inputmode="numeric" min="16" max="300"></div>
         <div class="field"><label for="sGoalR">Rest day goal (oz)</label><input id="sGoalR" type="number" inputmode="numeric" min="16" max="300"></div>
         <p class="note" style="margin-top:4px">Training days (new days start as these):</p>
@@ -296,6 +311,14 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 if(!S||typeof S!=='object')S={};
 S.v=1;S.days=S.days&&typeof S.days==='object'?S.days:{};
 S.set=Object.assign({},DEF.set,S.set||{});
+// bottles: [{id,name,oz}]; set.defB = default id, set.curB = the one picked to log; set.bottle mirrors the default size
+const fixBottles=()=>{
+  if(!Array.isArray(S.set.bottles)||!S.set.bottles.length)S.set.bottles=[{id:'b1',name:'My bottle',oz:Number(S.set.bottle)||26}];
+  S.set.bottles=S.set.bottles.filter(b=>b&&Number(b.oz)>0).map((b,i)=>({id:String(b.id||('b'+(i+1))).replace(/[^\w-]/g,'').slice(0,20)||('b'+(i+1)),name:String(b.name||'Bottle').slice(0,30),oz:r1(Math.min(128,Math.max(1,Number(b.oz))))}));
+  if(!S.set.bottles.length)S.set.bottles=[{id:'b1',name:'My bottle',oz:26}];
+  if(!S.set.bottles.some(b=>b.id===S.set.defB))S.set.defB=S.set.bottles[0].id;
+  if(!S.set.bottles.some(b=>b.id===S.set.curB))S.set.curB=S.set.defB;
+  S.set.bottle=S.set.bottles.find(b=>b.id===S.set.defB).oz};
 let storageOK=true;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}};
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -303,6 +326,9 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
 const r1=n=>Math.round(n*10)/10;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bById=id=>S.set.bottles.find(b=>b.id===id);
+const curB=()=>bById(S.set.curB)||bById(S.set.defB)||S.set.bottles[0];
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const wdOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
 // Each day keeps the goal it started with, so changing settings never rewrites history.
@@ -341,7 +367,7 @@ let sel=DRINKS[0];
 let toastTimer=null,lastAdded=null;
 function toast(txt){$('toastT').textContent=txt;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
-function addWater(oz){oz=r1(oz);if(!(oz>0))return;push({oz,ts:Date.now()});toast(`Added ${oz} oz of water`)}
+function addWater(oz,b,part){oz=r1(oz);if(!(oz>0))return;const e={oz,ts:Date.now()};if(b){e.b=b.id;e.bn=b.name;e.part=part}push(e);toast(b?`Added ${part==='half'?'half of ':''}${b.name} (${oz} oz)`:`Added ${oz} oz of water`)}
 function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz} oz water)`)}
 function undoLast(){const d=today();if(!d.entries.length)return;d.entries.pop();save();render();$('toast').classList.remove('on')}
 
@@ -356,7 +382,10 @@ function render(){
   const frac=Math.min(t/g,1);$('water').style.transform=`translateY(${140-frac*140}px)`;
   $('mTrain').setAttribute('aria-pressed',d.mode!=='rest');$('mRest').setAttribute('aria-pressed',d.mode==='rest');
   {const wd=now.getDay();$('mTrain').textContent=`Training · ${goalFor('train',wd)} oz`;$('mRest').textContent=`Rest · ${goalFor('rest',wd)} oz`}
-  $('addFull').textContent=`+ Full bottle (${B} oz)`;$('addHalf').textContent=`+ Half`;$('addHalf').setAttribute('aria-label',`Add half a bottle, ${r1(B/2)} oz`);
+  {const c=curB(),many=S.set.bottles.length>1;
+   $('bPick').hidden=!many;
+   if(many)$('bPick').innerHTML=S.set.bottles.map(b=>`<button type="button" data-b="${esc(b.id)}" aria-pressed="${b.id===c.id}">${esc(b.name)}<small>${b.oz} oz${b.id===S.set.defB?' · default':''}</small></button>`).join('');
+   $('addFull').textContent=many?`+ Full (${c.oz} oz)`:`+ Full bottle (${c.oz} oz)`;$('addHalf').textContent=`+ Half`;$('addHalf').setAttribute('aria-label',`Add half of ${c.name}, ${r1(c.oz/2)} oz`)}
 
   // pace
   const times=S.set.times.filter(Boolean).map(parseHM).sort((a,b)=>a.h*60+a.m-(b.h*60+b.m));
@@ -380,7 +409,8 @@ function render(){
   // log
   const L=d.entries.map((e,i)=>({e,i})).reverse();
   $('log').innerHTML=L.length?L.map(({e,i})=>{const dr=e.drink&&DMAP[e.drink];
-    const what=dr?`<b>${dr.name} ${Number(e.raw)} oz</b> <span class="m">→ ${Number(e.oz)} oz water · ${fmtT(e.ts)}</span>`:`<b>Water ${Number(e.oz)} oz</b> <span class="m">· ${fmtT(e.ts)}</span>`;
+    const bt=!dr&&e.b&&(bById(e.b)||(e.bn?{name:String(e.bn)}:null));
+    const what=dr?`<b>${dr.name} ${Number(e.raw)} oz</b> <span class="m">→ ${Number(e.oz)} oz water · ${fmtT(e.ts)}</span>`:`<b>${bt?esc(bt.name)+(e.part==='half'?' (half)':'')+' · ':'Water '}${Number(e.oz)} oz</b> <span class="m">· ${fmtT(e.ts)}</span>`;
     return `<li><span>${what}</span><button type="button" data-i="${i}" aria-label="Remove this entry">Remove</button></li>`}).join(''):'<li><p class="empty">Nothing logged yet today. Tap a button above when you finish a drink.</p></li>';
 
   // history
@@ -406,8 +436,9 @@ $('dOz').value=sel.size;$('dOz').addEventListener('input',showDrink);
 $('drinkForm').addEventListener('submit',e=>{e.preventDefault();addDrink(parseFloat($('dOz').value))});
 
 /* ---------- buttons ---------- */
-$('addFull').addEventListener('click',()=>addWater(S.set.bottle));
-$('addHalf').addEventListener('click',()=>addWater(S.set.bottle/2));
+$('addFull').addEventListener('click',()=>{const b=curB();addWater(b.oz,b,'full')});
+$('addHalf').addEventListener('click',()=>{const b=curB();addWater(b.oz/2,b,'half')});
+$('bPick').addEventListener('click',e=>{const t=e.target.closest('button[data-b]');if(!t)return;S.set.curB=t.dataset.b;save();render()});
 $('custom').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('cOz').value);if(v>0&&v<=100){addWater(v);$('cOz').value=''}});
 $('undo').addEventListener('click',undoLast);
 $('toastU').addEventListener('click',undoLast);
@@ -418,13 +449,33 @@ $('mRest').addEventListener('click',()=>setMode('rest'));
 /* ---------- settings ---------- */
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function fillSettings(){
-  $('sBottle').value=S.set.bottle;$('sGoalT').value=S.set.goalT;$('sGoalR').value=S.set.goalR;$('sTheme').value=S.set.theme;
+  drawBottles();$('sGoalT').value=S.set.goalT;$('sGoalR').value=S.set.goalR;$('sTheme').value=S.set.theme;
   $('sDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button type="button" data-wd="${i}" aria-pressed="${S.set.train.includes(i)}">${DN[i]}</button>`).join('');
   $('sTimes').innerHTML=S.set.times.map((t,i)=>`<label>Check-in ${i+1}<input type="time" data-ti="${i}" value="${/^\d\d:\d\d$/.test(t)?t:''}"></label>`).join('');
 }
 const flash=t=>{$('setMsg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('setMsg').textContent='',2500)};
 function numSet(id,k,lo,hi){$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);if(v>=lo&&v<=hi){S.set[k]=k==='bottle'?r1(v):Math.round(v);if(k==='goalT'&&S.set.dayGoal){S.set.dayGoal=null;flash('Saved. Every training day now uses this goal.')}else flash('Saved');if(k!=='bottle')refreshToday();save();marks();render()}else{$(id).value=S.set[k];flash(`Use a number from ${lo} to ${hi}`)}})}
-numSet('sBottle','bottle',4,128);numSet('sGoalT','goalT',16,300);numSet('sGoalR','goalR',16,300);
+function drawBottles(){
+  const one=S.set.bottles.length<2;
+  $('sBottles').innerHTML=S.set.bottles.map((b,i)=>`<div class="brow" data-bi="${i}">
+    <input data-f="name" value="${esc(b.name)}" maxlength="30" aria-label="Bottle name">
+    <input data-f="oz" type="number" inputmode="decimal" min="1" max="128" step="any" value="${b.oz}" aria-label="${esc(b.name)} size in ounces">
+    <button type="button" class="def" data-def="${i}" aria-pressed="${b.id===S.set.defB}">${b.id===S.set.defB?'Default':'Make default'}</button>
+    <button type="button" class="rm" data-rmb="${i}"${one?' disabled':''} aria-label="Remove ${esc(b.name)}">Remove</button></div>`).join('');
+}
+$('sBottles').addEventListener('change',e=>{const row=e.target.closest('[data-bi]'),f=e.target.dataset.f;if(!row||!f)return;const b=S.set.bottles[+row.dataset.bi];
+  if(f==='name'){const v=e.target.value.trim().slice(0,30);if(v){b.name=v;flash('Saved')}else e.target.value=b.name}
+  else{const v=parseFloat(e.target.value);if(v>=1&&v<=128){b.oz=r1(v);flash('Saved')}else{e.target.value=b.oz;flash('Use a size from 1 to 128 oz')}}
+  fixBottles();save();marks();render()});
+$('sBottles').addEventListener('click',e=>{
+  const d=e.target.closest('[data-def]');if(d){S.set.defB=S.set.bottles[+d.dataset.def].id;fixBottles();save();drawBottles();marks();render();flash('Saved');return}
+  const r=e.target.closest('[data-rmb]');if(r&&S.set.bottles.length>1){const b=S.set.bottles[+r.dataset.rmb];
+    if(r.dataset.sure!=='1'){r.dataset.sure='1';r.textContent='Tap to confirm';setTimeout(()=>{if(r.isConnected){r.dataset.sure='';r.textContent='Remove'}},3000);return}
+    S.set.bottles.splice(+r.dataset.rmb,1);fixBottles();save();drawBottles();marks();render();flash(`Removed ${b.name}. Past entries still count.`)}});
+$('sAddB').addEventListener('click',()=>{let n=S.set.bottles.length+1,id;do{id='b'+Date.now().toString(36)+n++}while(bById(id));
+  S.set.bottles.push({id,name:'Bottle '+(S.set.bottles.length+1),oz:20});S.set.curB=id;fixBottles();save();drawBottles();render();
+  const ins=$('sBottles').querySelectorAll('input[data-f=name]');const last=ins[ins.length-1];if(last){last.focus();last.select()}});
+numSet('sGoalT','goalT',16,300);numSet('sGoalR','goalR',16,300);
 $('sDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;const w=+b.dataset.wd;S.set.train=S.set.train.includes(w)?S.set.train.filter(x=>x!==w):[...S.set.train,w];save();fillSettings();flash('Saved. Applies to new days; switch today at the top.')});
 $('sTimes').addEventListener('change',e=>{const i=e.target.dataset.ti;if(i==null)return;if(e.target.value){S.set.times[+i]=e.target.value;save();render();flash('Saved')}});
 $('sTheme').addEventListener('change',()=>{S.set.theme=$('sTheme').value;save();applyTheme()});
@@ -555,15 +606,15 @@ $('bkFile').addEventListener('change',async e=>{
     // merge: keep every entry from both, no duplicates
     Object.entries(j.data.days).forEach(([k,d])=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!d||!Array.isArray(d.entries))return;
       const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};const seen=new Set(cur.entries.map(x=>x.ts+':'+x.oz));
-      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}if(!seen.has(ent.ts+':'+ent.oz))cur.entries.push(ent)});
+      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}if(!seen.has(ent.ts+':'+ent.oz))cur.entries.push(ent)});
       cur.entries.sort((a,b)=>a.ts-b.ts);S.days[k]=cur});
     if(j.data.set)S.set=Object.assign({},S.set,j.data.set);
-    save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
+    fixBottles();save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
   catch(err){m.textContent='That file is not an Iron Canteen backup.'}
   e.target.value=''});
 
 /* ---------- start ---------- */
-applyTheme();fillSettings();marks();showDrink();initCalc();render();save();
+fixBottles();applyTheme();fillSettings();marks();showDrink();initCalc();render();save();
 if(!storageOK)$('bkMsg').textContent='This browser is not letting the app save. Try opening it in Safari or Chrome.';
 setInterval(render,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
