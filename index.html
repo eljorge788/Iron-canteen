@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Iron Canteen</title>
+<meta name="description" content="A simple water and drink tracker for people who train.">
+<meta name="theme-color" content="#1B2328">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Iron Canteen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: steady, plain, encouraging. A tool for every day, used in a few taps.
+   IDEA: a steel field canteen with fill marks, filled through the day.
+   PICTURE: the canteen itself, filling as you log, with a mark for each bottle.
+   COLOUR and TYPE: forged steel ground, aqua water, coral when behind; Oswald for numbers and titles, Inter for text.
+   LAYOUT: canteen + total on top, add buttons, drinks, pace, log, history, settings. One column, thumb-friendly. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef2f4,#12181c);--card:light-dark(#ffffff,#1B2328);--ink:light-dark(#17222a,#e8eef1);--mute:light-dark(#5b6b76,#93a3ad);--line:light-dark(#d5dee3,#2b3840);
+  --top:light-dark(#1B2328,#1B2328);--aqua:#3ec3ef;--aqua2:light-dark(#9fdcf2,#2d6f8a);--coral:#ff6f50;--ok:#22a96f;--steel:#a9b6bf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Oswald,Impact,system-ui,sans-serif;letter-spacing:.01em}
+.top{background:radial-gradient(120% 90% at 80% 0%,#2a3942 0%,#1B2328 60%);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) max(5vw,16px) 26px}
+.wrap{max-width:720px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.brand img{width:34px;height:34px;border-radius:9px}
+.brand h1{font-size:24px;margin:0;font-weight:600}
+.brand .date{margin-left:auto;color:#b8c6cf;font-size:14px;text-align:right}
+.hero{display:grid;grid-template-columns:170px minmax(0,1fr);gap:22px;align-items:center}
+.canteen{width:170px;height:200px}
+.num.big{font-size:clamp(46px,13vw,68px);font-weight:600;line-height:1}
+.big small{font-size:20px;font-weight:500;color:#b8c6cf;font-family:Inter,sans-serif}
+.sub{color:#b8c6cf;margin-top:6px}
+.status{margin-top:10px;font-size:15px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.1);display:inline-block}
+.status.behind{background:rgba(255,111,80,.28)}
+.status.done{background:rgba(34,169,111,.4)}
+.caf{margin-top:8px;font-size:14px;color:#b8c6cf}
+.caf.hi{color:#ffb3a1;font-weight:600}
+.mode{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.mode button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.mode button[aria-pressed=true]{background:#fff;color:#1B2328}
+.band{padding:18px max(5vw,16px) 0}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.go{background:var(--aqua);color:#062635;border:0}
+.add .go{font-size:18px;min-height:62px}
+.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.row input{flex:1 1 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{font-size:21px;margin:0 0 10px;font-weight:500}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.chips button{font-size:15px;text-align:left;line-height:1.25;padding:10px 12px;flex-direction:column;align-items:flex-start;justify-content:center}
+.chips button small{font-weight:500;color:var(--mute);font-size:13px}
+.chips button[aria-pressed=true]{border-color:var(--aqua);background:color-mix(in srgb,var(--aqua) 14%,var(--card))}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.sched,.log{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.sched li:last-child,.log li:last-child{border:0}
+.t{font-family:Oswald,sans-serif;font-weight:500;font-size:18px;white-space:nowrap}
+.tag{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.late{background:color-mix(in srgb,var(--coral) 18%,transparent);color:var(--coral)}
+.tag.next{background:color-mix(in srgb,var(--aqua) 20%,transparent);color:light-dark(#0d6f94,var(--aqua))}
+.log li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.log .m{color:var(--mute)}
+.log button{min-height:36px;padding:4px 10px;font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:color-mix(in srgb,var(--aqua) 8%,var(--card));border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat .num{font-size:26px;line-height:1.1;display:block}
+.stat span:last-child{font-size:13px;color:var(--mute)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:160px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:13px;color:var(--mute)}
+.bar{width:100%;max-width:40px;border-radius:8px 8px 3px 3px;background:var(--aqua2);min-height:3px}
+.bar.hit{background:var(--aqua)}
+.day b{color:var(--ink);font-weight:600;font-size:13px}
+.day.today{color:var(--ink);font-weight:600}
+details.set{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+details.set>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;min-height:52px}
+details.set>summary::-webkit-details-marker{display:none}
+details.set>summary::after{content:"+";font-size:22px;color:var(--mute)}
+details.set[open]>summary::after{content:"–"}
+.setb{padding:0 16px 16px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 8em;gap:10px;align-items:center;padding:6px 0}
+.field label{font-size:15px}
+.field input,.field select{width:100%}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.days button{min-width:46px;padding:8px 10px}
+.days button[aria-pressed=true]{background:var(--aqua);color:#062635;border-color:var(--aqua)}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px}
+.times label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.msg{font-size:14px;margin-top:8px;min-height:1.2em}
+footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(140%);background:#1B2328;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px;z-index:9;max-width:92vw}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast button{min-height:36px;padding:4px 12px;background:transparent;color:var(--aqua);border:1px solid rgba(255,255,255,.25)}
+@media(max-width:600px){.hero{grid-template-columns:120px minmax(0,1fr);gap:16px}.canteen{width:120px;height:142px}}
+@media(prefers-reduced-motion:no-preference){#water{transition:transform .7s cubic-bezier(.3,.7,.3,1)}.toast{transition:transform .25s ease}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><img src="icons/icon-192.png" alt=""><h1>Iron Canteen</h1><div class="date" id="date"></div></div>
+  <div class="hero">
+    <svg class="canteen" viewBox="0 0 170 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9eef1"/><stop offset=".5" stop-color="#a9b6bf"/><stop offset="1" stop-color="#6c7a84"/></linearGradient>
+        <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0f5"/><stop offset="1" stop-color="#1784b8"/></linearGradient>
+        <clipPath id="cb"><circle cx="85" cy="118" r="70"/></clipPath>
+      </defs>
+      <path d="M25 112 C 10 60, 40 22, 66 18" fill="none" stroke="#8a6a46" stroke-width="7" stroke-linecap="round"/>
+      <path d="M145 112 C 160 60, 130 22, 104 18" fill="none" stroke="#8a6a46" stroke-width="7" stroke-linecap="round"/>
+      <rect x="71" y="30" width="28" height="26" rx="4" fill="url(#st)"/>
+      <rect x="66" y="16" width="38" height="18" rx="5" fill="#c9d3d9" stroke="#56636c" stroke-width="2.5"/>
+      <circle cx="85" cy="118" r="76" fill="#56636c"/>
+      <circle cx="85" cy="118" r="70" fill="url(#st)"/>
+      <g clip-path="url(#cb)">
+        <g id="water" style="transform:translateY(140px)">
+          <path d="M0 48 Q 42 40 85 48 T 170 48 V 200 H 0 Z" fill="url(#wg)"/>
+          <path d="M0 48 Q 42 40 85 48 T 170 48" fill="none" stroke="#bdeeff" stroke-width="2.5"/>
+        </g>
+      </g>
+      <g id="marks"></g>
+      <circle cx="85" cy="118" r="70" fill="none" stroke="#3d4850" stroke-width="4"/>
+      <path d="M40 82 A 56 56 0 0 1 70 58" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="num big"><span id="oz">0</span> <small>/ <span id="goal">130</span> oz</small></div>
+      <div class="sub" id="bottles">0 of 5 bottles</div>
+      <div class="status" id="status">Let's get started</div>
+      <div class="caf" id="caf" hidden></div>
+      <div class="mode" role="group" aria-label="Day type">
+        <button id="mTrain" aria-pressed="true">Training day</button>
+        <button id="mRest" aria-pressed="false">Rest day</button>
+      </div>
+    </div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="band">
+    <div class="add">
+      <button class="go" id="addFull">+ Full bottle</button>
+      <button id="addHalf">+ Half</button>
+    </div>
+    <form class="row" id="custom">
+      <input id="cOz" type="number" inputmode="decimal" min="1" max="100" step="any" placeholder="Other amount (oz)" aria-label="Other amount of water in ounces">
+      <button type="submit">Add water</button>
+      <button type="button" id="undo">Undo last</button>
+    </form>
+  </section>
+
+  <section class="band">
+    <div class="card">
+      <h2>Other drinks</h2>
+      <div class="chips" id="chips" role="group" aria-label="Drink type"></div>
+      <form class="row" id="drinkForm">
+        <input id="dOz" type="number" inputmode="decimal" min="1" max="64" step="any" aria-label="Drink size in ounces">
+        <button type="submit" class="go">Add drink</button>
+      </form>
+      <p class="note" id="dInfo"></p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="card">
+      <h2>Today's pace</h2>
+      <ul class="sched" id="sched"></ul>
+      <p class="note">Sip steadily. Your body can only use about 1 liter (34 oz) an hour.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="card">
+      <h2>Today's log</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="card">
+      <h2>History</h2>
+      <div class="stats">
+        <div class="stat"><span class="num" id="sStreak">0</span><span>day streak</span></div>
+        <div class="stat"><span class="num" id="sAvg">0</span><span>oz a day, 7-day avg</span></div>
+        <div class="stat"><span class="num" id="sHit">0/7</span><span>goals hit this week</span></div>
+      </div>
+      <div class="week" id="week"></div>
+      <p class="note">Darker bars reached that day's goal.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <details class="set" id="setBox">
+      <summary>Settings</summary>
+      <div class="setb">
+        <div class="field"><label for="sBottle">Bottle size (oz)</label><input id="sBottle" type="number" inputmode="decimal" min="4" max="128"></div>
+        <div class="field"><label for="sGoalT">Training day goal (oz)</label><input id="sGoalT" type="number" inputmode="numeric" min="16" max="300"></div>
+        <div class="field"><label for="sGoalR">Rest day goal (oz)</label><input id="sGoalR" type="number" inputmode="numeric" min="16" max="300"></div>
+        <p class="note" style="margin-top:4px">Training days (new days start as these):</p>
+        <div class="days" id="sDays" role="group" aria-label="Training days"></div>
+        <p class="note">Pace check-in times (match these to your phone reminders):</p>
+        <div class="times" id="sTimes"></div>
+        <div class="field" style="margin-top:8px"><label for="sTheme">Appearance</label><select id="sTheme"><option value="auto">Match phone</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+        <p class="msg" id="setMsg" aria-live="polite"></p>
+      </div>
+    </details>
+    <details class="set">
+      <summary>Back up your data</summary>
+      <div class="setb">
+        <p class="note" style="margin-top:0">Your log is saved on this device only. Download a backup now and then, and restore it on a new phone or after clearing your browser.</p>
+        <div class="row"><button type="button" id="bkSave">Download backup</button><label class="btn" for="bkFile">Restore from backup</label><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
+        <p class="msg" id="bkMsg" aria-live="polite"></p>
+      </div>
+    </details>
+    <details class="set">
+      <summary>Add to your home screen</summary>
+      <div class="setb">
+        <p class="note" style="margin-top:0"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full screen with the canteen icon and works offline.</p>
+        <p class="note"><b>Android:</b> open the Chrome menu (⋮) and tap <b>Add to Home screen</b> or <b>Install app</b>.</p>
+      </div>
+    </details>
+    <details class="set">
+      <summary>How drinks are counted</summary>
+      <div class="setb">
+        <p class="note" style="margin-top:0">Most drinks hydrate about the same as water, so they count 1:1. In a study comparing 13 drinks (Maughan et al., 2016), cola, diet cola, coffee, tea, juice, sparkling water and sports drinks led to about the same urine output as water. Milk held on to more.</p>
+        <p class="note">High-caffeine energy drinks held on to a little less fluid than water in a 2025 study (Millard-Stafford et al.), so they count at 90%. No normal drink takes water away from your total.</p>
+        <p class="note">Caffeine amounts are typical values and vary by brand. The FDA suggests most healthy adults stay under 400 mg a day.</p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap">Iron Canteen is a tracking aid, not medical advice. If you have kidney or heart problems or take medications that affect fluids, ask your doctor what amount is right for you.</footer>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button type="button" id="toastU">Undo</button></div>
+
+<script>
+{
+/* ---------- storage ---------- */
+const KEY='ironcanteen';
+const DEF={v:1,days:{},set:{bottle:26,goalT:130,goalR:117,train:[1,2,3,4,5,6],times:['10:00','13:00','16:00','18:30','20:30'],theme:'auto'}};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+if(!S||typeof S!=='object')S={};
+S.v=1;S.days=S.days&&typeof S.days==='object'?S.days:{};
+S.set=Object.assign({},DEF.set,S.set||{});
+let storageOK=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}};
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const r1=n=>Math.round(n*10)/10;
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayOf=k=>{if(!S.days[k]){const [y,m,d]=k.split('-').map(Number);const wd=new Date(y,m-1,d).getDay();return{mode:S.set.train.includes(wd)?'train':'rest',entries:[]}}return S.days[k]};
+const today=()=>{const k=key(new Date());if(!S.days[k])S.days[k]=dayOf(k);return S.days[k]};
+const goalOf=d=>d.mode==='rest'?S.set.goalR:S.set.goalT;
+const total=d=>d.entries.reduce((a,e)=>a+(Number(e.oz)||0),0);
+const fmtT=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const parseHM=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return{h:h||0,m:m||0}};
+const fmtHM=s=>{const {h,m}=parseHM(s);const d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const applyTheme=()=>{const t=S.set.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};
+
+/* ---------- drinks ---------- */
+// f = share counted as water; caf = mg caffeine per oz (typical; varies by brand)
+const DRINKS=[
+  {id:'energy',name:'Energy drink',sub:'Monster, etc.',size:16,f:.9,caf:10,why:'High-caffeine energy drinks held on to a little less fluid than water in testing, so 90% counts.'},
+  {id:'energy0',name:'Zero-sugar energy',sub:'Monster Ultra, etc.',size:16,f:.9,caf:9.4,why:'Same caffeine effect as regular energy drinks, so 90% counts.'},
+  {id:'sparkling',name:'Sparkling water',sub:'LaCroix, Topo Chico',size:12,f:1,caf:0,why:'Hydrates the same as still water, so all of it counts.'},
+  {id:'soda',name:'Soda',sub:'Coke, Dr Pepper',size:12,f:1,caf:2.8,why:'Cola hydrated about the same as water in testing. The sugar is the bigger concern.'},
+  {id:'diet',name:'Diet soda',sub:'Diet Coke, Coke Zero',size:12,f:1,caf:3.8,why:'Diet cola hydrated about the same as water in testing.'},
+  {id:'coffee',name:'Coffee',sub:'brewed',size:12,f:1,caf:12,why:'Normal amounts of coffee hydrate about the same as water. Very large doses of caffeine at once can raise urine output.'},
+  {id:'tea',name:'Tea',sub:'hot or iced',size:12,f:1,caf:5.9,why:'Tea hydrated about the same as water in testing.'},
+  {id:'sports',name:'Sports drink',sub:'Gatorade, Powerade',size:20,f:1,caf:0,why:'Hydrates at least as well as water.'},
+  {id:'milk',name:'Milk / protein shake',sub:'',size:12,f:1,caf:0,why:'Milk held on to more fluid than water in testing. It counts 1:1 to keep things simple.'},
+  {id:'juice',name:'Juice',sub:'',size:8,f:1,caf:0,why:'Orange juice hydrated about the same as water in testing.'}
+];
+const DMAP=Object.fromEntries(DRINKS.map(d=>[d.id,d]));
+let sel=DRINKS[0];
+
+/* ---------- actions ---------- */
+let toastTimer=null,lastAdded=null;
+function toast(txt){$('toastT').textContent=txt;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
+function addWater(oz){oz=r1(oz);if(!(oz>0))return;push({oz,ts:Date.now()});toast(`Added ${oz} oz of water`)}
+function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz} oz water)`)}
+function undoLast(){const d=today();if(!d.entries.length)return;d.entries.pop();save();render();$('toast').classList.remove('on')}
+
+/* ---------- render ---------- */
+function marks(){const n=Math.max(1,Math.round(S.set.goalT/S.set.bottle));let g='';for(let i=1;i<n;i++){const y=188-(i/n)*140,ex=85+Math.sqrt(Math.max(0,70*70-(y-118)**2));g+=`<line x1="${ex-18}" x2="${ex-5}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>`}$('marks').innerHTML=g}
+function render(){
+  const d=today(),g=goalOf(d),t=total(d),now=new Date(),B=S.set.bottle;
+  $('date').textContent=now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+  $('oz').textContent=Math.round(t);$('goal').textContent=g;
+  const nb=r1(g/B);
+  $('bottles').textContent=`${r1(t/B)} of ${nb} bottles (${B} oz)`;
+  const frac=Math.min(t/g,1);$('water').style.transform=`translateY(${140-frac*140}px)`;
+  $('mTrain').setAttribute('aria-pressed',d.mode!=='rest');$('mRest').setAttribute('aria-pressed',d.mode==='rest');
+  $('mTrain').textContent=`Training · ${S.set.goalT} oz`;$('mRest').textContent=`Rest · ${S.set.goalR} oz`;
+  $('addFull').textContent=`+ Full bottle (${B} oz)`;$('addHalf').textContent=`+ Half`;$('addHalf').setAttribute('aria-label',`Add half a bottle, ${r1(B/2)} oz`);
+
+  // pace
+  const times=S.set.times.filter(Boolean).map(parseHM).sort((a,b)=>a.h*60+a.m-(b.h*60+b.m));
+  const step=g/Math.max(times.length,1);let due=0,nextI=-1;
+  times.forEach((s,i)=>{const at=new Date();at.setHours(s.h,s.m,0,0);if(now>=at)due=(i+1)*step;else if(nextI<0)nextI=i});
+  const st=$('status');st.className='status';
+  if(t>=g){st.textContent='Goal reached. Nice work!';st.classList.add('done')}
+  else if(t+.5<due){st.textContent=`About ${Math.round(due-t)} oz behind pace`;st.classList.add('behind')}
+  else if(nextI>=0){const need=Math.round((nextI+1)*step-t),when=fmtHM(times[nextI].h+':'+times[nextI].m);st.textContent=need>0?`On pace · ${need} more oz by ${when}`:`Ahead of pace · next check-in ${when}`}
+  else st.textContent=`${Math.round(g-t)} oz to go`;
+  $('sched').innerHTML=times.map((s,i)=>{
+    const need=Math.round((i+1)*step),at=new Date();at.setHours(s.h,s.m,0,0);
+    const tag=t>=need-.5?'<span class="tag ok">Done</span>':now>=at?'<span class="tag late">Catch up</span>':i===nextI?'<span class="tag next">Next</span>':'';
+    return `<li><span class="t">${fmtHM(s.h+':'+s.m)}</span><span>${need} oz total <span class="m" style="color:var(--mute)">· ${r1(need/B)} bottles</span></span>${tag}</li>`}).join('');
+
+  // caffeine
+  const caf=d.entries.reduce((a,e)=>a+(Number(e.caf)||0),0),ce=$('caf');
+  ce.hidden=!caf;ce.className='caf'+(caf>400?' hi':'');
+  ce.textContent=`Caffeine today: about ${caf} mg`+(caf>400?' (over the 400 mg a day the FDA suggests)':' of 400 mg suggested max');
+
+  // log
+  const L=d.entries.map((e,i)=>({e,i})).reverse();
+  $('log').innerHTML=L.length?L.map(({e,i})=>{const dr=e.drink&&DMAP[e.drink];
+    const what=dr?`<b>${dr.name} ${Number(e.raw)} oz</b> <span class="m">→ ${Number(e.oz)} oz water · ${fmtT(e.ts)}</span>`:`<b>Water ${Number(e.oz)} oz</b> <span class="m">· ${fmtT(e.ts)}</span>`;
+    return `<li><span>${what}</span><button type="button" data-i="${i}" aria-label="Remove this entry">Remove</button></li>`}).join(''):'<li><p class="empty">Nothing logged yet today. Tap a button above when you finish a drink.</p></li>';
+
+  // history
+  const days=[];for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=key(dt),dd=S.days[k];const v=dd?total(dd):0,gg=goalOf(dd||dayOf(k));days.push({dt,v,gg,i})}
+  const max=Math.max(...days.map(x=>Math.max(x.v,x.gg)));
+  $('week').innerHTML=days.map(x=>`<div class="day${x.i===0?' today':''}"><b>${x.v?Math.round(x.v):''}</b><div class="bar${x.v>=x.gg?' hit':''}" style="height:${Math.max(2,x.v/max*100)}%"></div>${x.i===0?'Today':x.dt.toLocaleDateString([],{weekday:'short'})}</div>`).join('');
+  const past=days.slice(0,6).filter(x=>x.v>0);
+  $('sAvg').textContent=past.length?Math.round(past.reduce((a,x)=>a+x.v,0)/past.length):Math.round(t);
+  $('sHit').textContent=days.filter(x=>x.v>=x.gg).length+'/7';
+  let streak=0;{const dt=new Date();if(t<g)dt.setDate(dt.getDate()-1);for(let n=0;n<3650;n++){const k=key(dt),dd=S.days[k];if(dd&&total(dd)>=goalOf(dd)){streak++;dt.setDate(dt.getDate()-1)}else break}}
+  $('sStreak').textContent=streak;
+}
+
+/* ---------- drinks UI ---------- */
+function showDrink(){
+  const oz=parseFloat($('dOz').value)||0;
+  $('dInfo').textContent=`${oz||'—'} oz counts as ${oz?r1(oz*sel.f):'—'} oz of water${sel.caf?` · about ${Math.round(oz*sel.caf)} mg caffeine`:''}. ${sel.why}`;
+  [...$('chips').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===sel.id));
+}
+$('chips').innerHTML=DRINKS.map(d=>`<button type="button" data-d="${d.id}" aria-pressed="false"><span>${d.name}</span><small>${d.sub?d.sub+' · ':''}${d.size} oz</small></button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sel=DMAP[b.dataset.d];$('dOz').value=sel.size;showDrink()});
+$('dOz').value=sel.size;$('dOz').addEventListener('input',showDrink);
+$('drinkForm').addEventListener('submit',e=>{e.preventDefault();addDrink(parseFloat($('dOz').value))});
+
+/* ---------- buttons ---------- */
+$('addFull').addEventListener('click',()=>addWater(S.set.bottle));
+$('addHalf').addEventListener('click',()=>addWater(S.set.bottle/2));
+$('custom').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('cOz').value);if(v>0&&v<=100){addWater(v);$('cOz').value=''}});
+$('undo').addEventListener('click',undoLast);
+$('toastU').addEventListener('click',undoLast);
+$('log').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;today().entries.splice(+b.dataset.i,1);save();render()});
+$('mTrain').addEventListener('click',()=>{today().mode='train';save();render()});
+$('mRest').addEventListener('click',()=>{today().mode='rest';save();render()});
+
+/* ---------- settings ---------- */
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function fillSettings(){
+  $('sBottle').value=S.set.bottle;$('sGoalT').value=S.set.goalT;$('sGoalR').value=S.set.goalR;$('sTheme').value=S.set.theme;
+  $('sDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button type="button" data-wd="${i}" aria-pressed="${S.set.train.includes(i)}">${DN[i]}</button>`).join('');
+  $('sTimes').innerHTML=S.set.times.map((t,i)=>`<label>Check-in ${i+1}<input type="time" data-ti="${i}" value="${/^\d\d:\d\d$/.test(t)?t:''}"></label>`).join('');
+}
+const flash=t=>{$('setMsg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('setMsg').textContent='',2500)};
+function numSet(id,k,lo,hi){$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);if(v>=lo&&v<=hi){S.set[k]=r1(v);save();marks();render();flash('Saved')}else{$(id).value=S.set[k];flash(`Use a number from ${lo} to ${hi}`)}})}
+numSet('sBottle','bottle',4,128);numSet('sGoalT','goalT',16,300);numSet('sGoalR','goalR',16,300);
+$('sDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;const w=+b.dataset.wd;S.set.train=S.set.train.includes(w)?S.set.train.filter(x=>x!==w):[...S.set.train,w];save();fillSettings();flash('Saved. Applies to new days; switch today at the top.')});
+$('sTimes').addEventListener('change',e=>{const i=e.target.dataset.ti;if(i==null)return;if(e.target.value){S.set.times[+i]=e.target.value;save();render();flash('Saved')}});
+$('sTheme').addEventListener('change',()=>{S.set.theme=$('sTheme').value;save();applyTheme()});
+
+/* ---------- backup ---------- */
+$('bkSave').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'iron-canteen',saved:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='iron-canteen-backup-'+key(new Date())+'.json';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('bkMsg').textContent='Backup downloaded.'});
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;const m=$('bkMsg');
+  try{const j=JSON.parse(await f.text());if(j.app!=='iron-canteen'||!j.data||typeof j.data.days!=='object')throw 0;
+    // merge: keep every entry from both, no duplicates
+    Object.entries(j.data.days).forEach(([k,d])=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!d||!Array.isArray(d.entries))return;
+      const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',entries:[]};const seen=new Set(cur.entries.map(x=>x.ts+':'+x.oz));
+      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}if(!seen.has(ent.ts+':'+ent.oz))cur.entries.push(ent)});
+      cur.entries.sort((a,b)=>a.ts-b.ts);S.days[k]=cur});
+    if(j.data.set)S.set=Object.assign({},S.set,j.data.set);
+    save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
+  catch(err){m.textContent='That file is not an Iron Canteen backup.'}
+  e.target.value=''});
+
+/* ---------- start ---------- */
+applyTheme();fillSettings();marks();showDrink();render();save();
+if(!storageOK)$('bkMsg').textContent='This browser is not letting the app save. Try opening it in Safari or Chrome.';
+setInterval(render,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+}
+</script>
+</body>
+</html>
