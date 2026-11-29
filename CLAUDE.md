@@ -1,7 +1,7 @@
 # Iron Canteen
 
 Chris's water and drink tracker, a sister app to Arc & Iron, published with GitHub Pages at
-https://eljorge788.github.io/iron-canteen/
+https://eljorge788.github.io/Iron-canteen/ (repo name has a capital I; Pages paths are case-sensitive)
 
 ## Layout
 - `index.html`: the whole app (markup, CSS and JS in one file, no build step).
