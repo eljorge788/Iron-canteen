@@ -138,11 +138,48 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(140%);background:#1B2328;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px;z-index:9;max-width:92vw}
 .toast.on{transform:translateX(-50%) translateY(0)}
 .toast button{min-height:36px;padding:4px 12px;background:transparent;color:var(--aqua);border:1px solid rgba(255,255,255,.25)}
+.view[hidden]{display:none}
+body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:light-dark(rgba(255,255,255,.96),rgba(18,24,28,.96));border-top:1px solid var(--line);padding:6px max(2vw,6px) calc(env(safe-area-inset-bottom) + 6px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tabs button{border:0;background:transparent;flex-direction:column;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;padding:4px 2px;border-radius:12px}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{color:light-dark(#0d6f94,var(--aqua));background:color-mix(in srgb,var(--aqua) 12%,transparent)}
+.ptitle{font-size:26px;margin:0;padding:calc(env(safe-area-inset-top) + 18px) max(5vw,16px) 0;max-width:720px;margin-inline:auto;font-weight:600}
+.toast{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+.guide h3{font-size:16px;margin:14px 0 4px}
+.guide ul{margin:4px 0 0;padding-left:20px}
+.guide li{margin:3px 0}
+.daylist{list-style:none;margin:0;padding:0}
+.daylist>li{border-bottom:1px solid var(--line)}
+.daylist>li:last-child{border:0}
+.daylist details>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;cursor:pointer;min-height:44px}
+.daylist details>summary::-webkit-details-marker{display:none}
+.daylist .meter{grid-column:1/-1;height:6px;border-radius:9px;background:color-mix(in srgb,var(--aqua) 15%,var(--card));overflow:hidden;margin-top:-4px}
+.daylist .meter i{display:block;height:100%;background:var(--aqua);border-radius:9px}
+.daylist .sub{color:var(--mute);font-size:14px;padding:0 0 10px;margin:0;list-style:none}
+.daylist .sub li{padding:2px 0}
+.streak{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.streak .card{text-align:center;padding:18px 10px}
+.streak .num{font-size:52px;line-height:1;display:block}
+.streak svg{width:34px;height:34px}
+.streak span:last-child{color:var(--mute);font-size:14px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;justify-items:center;text-align:center}
+.badge svg{width:64px;height:64px}
+.badge b{font-size:15px;line-height:1.2}
+.badge p{margin:0;font-size:13px;color:var(--mute);line-height:1.35}
+.badge .when{font-size:12px;color:light-dark(#0d6f94,var(--aqua));font-weight:600}
+.badge.locked svg{filter:grayscale(1);opacity:.38}
+.badge.locked b{color:var(--mute)}
+.badge .pbar{width:100%;height:6px;border-radius:9px;background:color-mix(in srgb,var(--aqua) 14%,var(--card));overflow:hidden}
+.badge .pbar i{display:block;height:100%;background:var(--aqua)}
+.badge .pt{font-size:12px;color:var(--mute)}
 @media(max-width:600px){.hero{grid-template-columns:120px minmax(0,1fr);gap:16px}.canteen{width:120px;height:142px}}
 @media(prefers-reduced-motion:no-preference){#water{transition:transform .7s cubic-bezier(.3,.7,.3,1)}.toast{transition:transform .25s ease}}
 </style>
 </head>
 <body>
+<div class="view" id="v-today">
 <header class="top"><div class="wrap">
   <div class="brand"><img src="icons/icon-192.png" alt=""><h1>Iron Canteen</h1><div class="date" id="date"></div></div>
   <div class="hero">
@@ -215,16 +252,22 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
     </div>
   </section>
 
+</main>
+</div>
+
+<div class="view" id="v-log" hidden>
+<h1 class="ptitle">Log</h1>
+<main class="wrap">
   <section class="band">
     <div class="card">
-      <h2>Today's log</h2>
+      <h2>Today</h2>
       <ul class="log" id="log"></ul>
     </div>
   </section>
 
   <section class="band">
     <div class="card">
-      <h2>History</h2>
+      <h2>Last 7 days</h2>
       <div class="stats">
         <div class="stat"><span class="num" id="sStreak">0</span><span>day streak</span></div>
         <div class="stat"><span class="num" id="sAvg">0</span><span>oz a day, 7-day avg</span></div>
@@ -236,6 +279,63 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
   </section>
 
   <section class="band">
+    <div class="card">
+      <h2>Past days</h2>
+      <ul class="daylist" id="days"></ul>
+      <button type="button" id="moreDays" style="margin-top:8px" hidden>Show more</button>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="view" id="v-awards" hidden>
+<h1 class="ptitle">Awards</h1>
+<main class="wrap">
+  <section class="band">
+    <div class="streak">
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff8a3d" stroke="#e0571f" stroke-width="1.2"/></svg><span class="num" id="aStreak">0</span><span>day goal streak</span></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v3a4 4 0 0 1-8 0zM6 4H3v2a4 4 0 0 0 4 4M18 4h3v2a4 4 0 0 1-4 4M12 10v5M8 21h8M9 21l1-6h4l1 6" fill="none" stroke="#c9a43a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="num" id="aBest">0</span><span>best streak</span></div>
+    </div>
+    <p class="note" id="aNote"></p>
+  </section>
+  <section class="band">
+    <h2>Badges <span class="note" id="aCount" style="font-size:15px"></span></h2>
+    <div class="badges" id="badges"></div>
+  </section>
+</main>
+</div>
+
+<div class="view" id="v-set" hidden>
+<h1 class="ptitle">Settings</h1>
+<main class="wrap">
+
+  <section class="band">
+    <details class="set guide" id="guideBox">
+      <summary>Is my goal right?</summary>
+      <div class="setb">
+        <p class="note" style="margin-top:0">Every goal in this app is an estimate. Studies give averages, and real people sweat very different amounts. Two people of the same size doing the same workout can lose twice as much as each other. Use your goal as a starting point, then adjust it with what your body tells you.</p>
+        <h3>Drink more if you notice</h3>
+        <ul>
+          <li>Dark yellow or amber urine, or going many hours without needing to pee</li>
+          <li>Thirst, a dry mouth, headaches or feeling tired by afternoon</li>
+          <li>Dizziness when you stand up quickly</li>
+          <li>Losing more than 2% of your body weight during a workout (over 4 lb at 220 lb)</li>
+        </ul>
+        <h3>You can drink a little less if</h3>
+        <ul>
+          <li>Your urine is always completely clear</li>
+          <li>You're going to the bathroom about every hour</li>
+          <li>You feel full, bloated or sloshy, or you're forcing it down</li>
+        </ul>
+        <h3>Check your training days</h3>
+        <p class="note" style="margin-top:0">Weigh yourself without clothes right before and right after a workout. Each pound lost is about 16 oz of sweat. To recover, drink about 20 to 24 oz for every pound lost over the next few hours. If you lose much more or much less than the calculator guessed, change that day's goal.</p>
+        <h3>How to change it</h3>
+        <p class="note" style="margin-top:0">Adjust in small steps of about 8 to 16 oz, give it a week, and check again. Change the goals below under Settings, or rerun the goal calculator.</p>
+        <h3>Get help right away if</h3>
+        <p class="note" style="margin-top:0">You feel confused, very weak, faint, or have a pounding headache with nausea, during or after long exercise. Drinking far too much plain water can lower blood sodium, which is dangerous. So can severe dehydration.</p>
+        <p class="note">If you have kidney, heart or liver problems or take water pills, ask your doctor what amount is right for you before using these goals.</p>
+      </div>
+    </details>
     <details class="set" id="calcBox">
       <summary>Goal calculator</summary>
       <div class="setb">
@@ -296,9 +396,16 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
       </div>
     </details>
   </section>
-</main>
-
 <footer class="wrap">Iron Canteen is a tracking aid, not medical advice. If you have kidney or heart problems or take medications that affect fluids, ask your doctor what amount is right for you.</footer>
+</main>
+</div>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M10 3h4v3M9 6h6"/><circle cx="12" cy="14" r="7"/><path d="M5.5 15c2-1 4 1 6.5 0s4.5-1 6.5 0"/></svg>Today</button>
+  <button type="button" role="tab" data-tab="log" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M8 14h3M8 17h6"/></svg>Log</button>
+  <button type="button" role="tab" data-tab="awards" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>Awards</button>
+  <button type="button" role="tab" data-tab="set" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+</nav>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button type="button" id="toastU">Undo</button></div>
 
 <script>
@@ -365,7 +472,7 @@ let sel=DRINKS[0];
 
 /* ---------- actions ---------- */
 let toastTimer=null,lastAdded=null;
-function toast(txt){$('toastT').textContent=txt;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+function toast(txt,undo=true){$('toastT').textContent=txt;$('toastU').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 function addWater(oz,b,part){oz=r1(oz);if(!(oz>0))return;const e={oz,ts:Date.now()};if(b){e.b=b.id;e.bn=b.name;e.part=part}push(e);toast(b?`Added ${part==='half'?'half of ':''}${b.name} (${oz} oz)`:`Added ${oz} oz of water`)}
 function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz} oz water)`)}
@@ -420,8 +527,8 @@ function render(){
   const past=days.slice(0,6).filter(x=>x.v>0);
   $('sAvg').textContent=past.length?Math.round(past.reduce((a,x)=>a+x.v,0)/past.length):Math.round(t);
   $('sHit').textContent=days.filter(x=>x.v>=x.gg).length+'/7';
-  let streak=0;{const dt=new Date();if(t<g)dt.setDate(dt.getDate()-1);for(let n=0;n<3650;n++){const k=key(dt),dd=S.days[k];if(dd&&total(dd)>=goalOf(dd)){streak++;dt.setDate(dt.getDate()-1)}else break}}
-  $('sStreak').textContent=streak;
+  $('sStreak').textContent=curStreak();
+  drawDays();checkAch();if(tab==='awards')drawAwards();
 }
 
 /* ---------- drinks UI ---------- */
@@ -566,7 +673,7 @@ function drawCalc(){
     <p class="hint" style="margin:0">Ounces from drinks. Food adds roughly another 20%.</p>
     <ul>${r.lines.map(l=>`<li>${l}</li>`).join('')}</ul>
     ${r.age>=65?'<p class="hint">Thirst fades with age, so drink on a schedule rather than waiting to feel thirsty.</p>':''}
-    <p class="hint">These are estimates. Sweat rates vary a lot from person to person. If you have kidney or heart problems or take water pills, ask your doctor first.</p>
+    <p class="hint">These are estimates. Sweat rates vary a lot from person to person. See <b>Is my goal right?</b> above for how to tell if you need more or less. If you have kidney or heart problems or take water pills, ask your doctor first.</p>
     <div class="row"><button type="button" class="go" id="cUse">Use these goals</button></div><p class="msg" id="cMsg"></p>`;
   $('cUse').addEventListener('click',()=>{const r2=calc(P());if(r2.err)return;
     S.set.goalR=r2.rest;S.set.goalT=r2.goalT;S.set.dayGoal=r2.dayGoal;S.set.train=r2.train;
@@ -595,11 +702,114 @@ function initCalc(){
   drawActs();drawCalc();
 }
 
+
+/* ---------- tabs ---------- */
+let tab='today';
+function showTab(t){tab=t;
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);
+  document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  if(t==='awards')drawAwards();window.scrollTo(0,0)}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
+
+/* ---------- past days ---------- */
+let dayCount=14;
+const hit=dd=>!!dd&&total(dd)>=goalOf(dd);
+function drawDays(){
+  const keys=Object.keys(S.days).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&S.days[k].entries&&S.days[k].entries.length).sort().reverse();
+  const tk=key(new Date()),list=keys.filter(k=>k!==tk);
+  $('days').innerHTML=list.length?list.slice(0,dayCount).map(k=>{const d=S.days[k],v=Math.round(total(d)),g=goalOf(d),[y,m,dd]=k.split('-').map(Number),dt=new Date(y,m-1,dd);
+    const ents=d.entries.slice().sort((a,b)=>a.ts-b.ts).map(e=>{const dr=e.drink&&DMAP[e.drink];const bt=!dr&&e.b&&(bById(e.b)||(e.bn?{name:String(e.bn)}:null));
+      return `<li>${fmtT(e.ts)} · ${dr?`${dr.name} ${Number(e.raw)} oz → ${Number(e.oz)} oz`:`${bt?esc(bt.name)+(e.part==='half'?' (half)':'')+', ':'Water '}${Number(e.oz)} oz`}</li>`}).join('');
+    return `<li><details><summary><span>${dt.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} <span class="m" style="color:var(--mute);font-size:14px">· ${d.mode==='rest'?'rest':'training'}</span></span><span><b>${v}</b> / ${g} oz</span>${v>=g?'<span class="tag ok">Goal</span>':'<span class="tag" style="color:var(--mute)">—</span>'}<span class="meter"><i style="width:${Math.min(100,v/g*100)}%"></i></span></summary><ul class="sub">${ents}</ul></details></li>`}).join('')
+    :'<li><p class="empty" style="padding:8px 0">Your past days will show up here.</p></li>';
+  $('moreDays').hidden=list.length<=dayCount;
+}
+$('moreDays').addEventListener('click',()=>{dayCount+=30;drawDays()});
+
+/* ---------- streaks ---------- */
+function curStreak(){const t=today();let n=0;const dt=new Date();if(!hit(t))dt.setDate(dt.getDate()-1);
+  for(let i=0;i<4000;i++){if(hit(S.days[key(dt)])){n++;dt.setDate(dt.getDate()-1)}else break}return n}
+function bestStreak(){const ks=Object.keys(S.days).filter(k=>hit(S.days[k])).sort();let best=0,run=0,prev=null;
+  ks.forEach(k=>{const [y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d).getTime();run=(prev!=null&&Math.round((t-prev)/864e5)===1)?run+1:1;prev=t;if(run>best)best=run});return best}
+
+/* ---------- achievements ----------
+   S.ach maps id -> time earned; once earned, never taken away. */
+const G=(c1,c2,glyph)=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 56 14v20c0 14-11 23-24 27C19 57 8 48 8 34V14z" fill="${c1}" stroke="${c2}" stroke-width="3"/><path d="M32 9 51 18v16c0 11-9 19-19 22-10-3-19-11-19-22V18z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
+const TIER={bronze:['#b87333','#7d4a1f'],silver:['#9aa8b2','#5f6c75'],gold:['#d4a62a','#8f6d12'],steel:['#3c6e86','#1f4253'],aqua:['#1f9fd0','#0f6487']};
+const GL={
+  drop:'<path d="M32 18c6 8 10 13 10 18a10 10 0 0 1-20 0c0-5 4-10 10-18z"/>',
+  flame:'<path d="M32 16c2 7 10 10 10 20a10 10 0 0 1-20 0c0-5 3-8 5-10 0 3 2 5 4 5 0-6-2-10 1-15z"/>',
+  check:'<path d="M22 34l7 7 14-15"/>',
+  cal:'<rect x="20" y="20" width="24" height="22" rx="3"/><path d="M20 28h24M27 16v6M37 16v6M26 35l4 3 7-7"/>',
+  bolt:'<path d="M35 15 23 35h9l-3 14 12-20h-9z"/>',
+  moon:'<path d="M38 20a12 12 0 1 0 6 18 10 10 0 0 1-6-18z"/>',
+  sun:'<circle cx="32" cy="33" r="6"/><path d="M32 19v4M32 43v4M18 33h4M42 33h4M22 23l3 3M39 40l3 3M42 23l-3 3M25 40l-3 3"/>',
+  cups:'<path d="M20 22h10l-2 20h-6zM34 22h10l-2 20h-6z"/>',
+  bottles:'<rect x="19" y="24" width="10" height="20" rx="3"/><rect x="35" y="20" width="10" height="24" rx="3"/><path d="M22 20h4M38 16h4"/>',
+  shield:'<path d="M32 18l10 4v8c0 7-5 11-10 13-5-2-10-6-10-13v-8z"/><path d="M27 31l4 4 6-7"/>',
+  wave:'<path d="M18 30c4-4 8 4 14 0s10 4 14 0M18 38c4-4 8 4 14 0s10 4 14 0"/>',
+  pace:'<circle cx="32" cy="33" r="12"/><path d="M32 25v8l6 4"/>',
+  star:'<path d="M32 18l4 9 10 1-8 7 3 10-9-5-9 5 3-10-8-7 10-1z"/>'};
+function achCtx(){const days=Object.entries(S.days).filter(([k,d])=>/^\d{4}-\d\d-\d\d$/.test(k)&&d&&Array.isArray(d.entries));
+  let oz=0,ents=0,hits=0,trainHits=0,restHits=0,pacedDays=0,earlyDays=0;const drinks=new Set();
+  days.forEach(([k,d])=>{const v=total(d);oz+=v;ents+=d.entries.length;d.entries.forEach(e=>{if(e.drink)drinks.add(e.drink)});
+    if(v>=goalOf(d)){hits++;if(d.mode==='rest')restHits++;else trainHits++}
+    // paced: hit every check-in amount by its time that day
+    const times=S.set.times.filter(Boolean).map(parseHM).sort((a,b)=>a.h*60+a.m-(b.h*60+b.m)),g=goalOf(d),step=g/Math.max(times.length,1);
+    const [y,m,dd]=k.split('-').map(Number);let ok=times.length>0;
+    times.forEach((s,i)=>{const at=new Date(y,m-1,dd,s.h,s.m).getTime();const by=d.entries.filter(e=>e.ts<=at).reduce((a,e)=>a+(Number(e.oz)||0),0);if(by<(i+1)*step-.5)ok=false});
+    if(ok&&v>=g)pacedDays++;
+    if(times.length){const s=times[0],at=new Date(y,m-1,dd,s.h,s.m).getTime();if(d.entries.filter(e=>e.ts<=at).reduce((a,e)=>a+(Number(e.oz)||0),0)>=step-.5)earlyDays++}});
+  // perfect week: Mon-Sun all hit
+  let perfect=0;Object.keys(S.days).forEach(k=>{if(wdOf(k)!==1)return;const [y,m,d]=k.split('-').map(Number);let all=true;for(let i=0;i<7;i++){if(!hit(S.days[key(new Date(y,m-1,d+i))])){all=false;break}}if(all)perfect++});
+  return{oz,ents,hits,trainHits,restHits,pacedDays,earlyDays,drinks:drinks.size,best:bestStreak(),perfect,bottles:S.set.bottles.length,backup:S.set.backedUp?1:0}}
+const ACH=[
+  {id:'first',n:'First sip',d:'Log your first drink.',t:'aqua',g:'drop',v:c=>c.ents,need:1},
+  {id:'goal1',n:'Goal getter',d:'Reach your daily goal.',t:'aqua',g:'check',v:c=>c.hits,need:1},
+  {id:'s3',n:'Three in a row',d:'Reach your goal 3 days in a row.',t:'bronze',g:'flame',v:c=>c.best,need:3},
+  {id:'s7',n:'Full week',d:'A 7-day goal streak.',t:'bronze',g:'flame',v:c=>c.best,need:7},
+  {id:'s14',n:'Two weeks strong',d:'A 14-day goal streak.',t:'silver',g:'flame',v:c=>c.best,need:14},
+  {id:'s30',n:'Iron habit',d:'A 30-day goal streak.',t:'silver',g:'flame',v:c=>c.best,need:30},
+  {id:'s60',n:'Deep well',d:'A 60-day goal streak.',t:'gold',g:'flame',v:c=>c.best,need:60},
+  {id:'s100',n:'Hundred days',d:'A 100-day goal streak.',t:'gold',g:'flame',v:c=>c.best,need:100},
+  {id:'s365',n:'Year of water',d:'A 365-day goal streak.',t:'steel',g:'star',v:c=>c.best,need:365},
+  {id:'pw',n:'Perfect week',d:'Hit your goal every day, Monday to Sunday.',t:'silver',g:'cal',v:c=>c.perfect,need:1},
+  {id:'pw4',n:'Perfect month',d:'Four perfect weeks.',t:'gold',g:'cal',v:c=>c.perfect,need:4},
+  {id:'paced',n:'Steady pace',d:'Meet every check-in on time and reach your goal.',t:'aqua',g:'pace',v:c=>c.pacedDays,need:1},
+  {id:'paced10',n:'Clockwork',d:'Meet every check-in on time on 10 days.',t:'silver',g:'pace',v:c=>c.pacedDays,need:10},
+  {id:'early',n:'Early start',d:'Reach your first check-in on time 7 days.',t:'bronze',g:'sun',v:c=>c.earlyDays,need:7},
+  {id:'train10',n:'Fueled for training',d:'Reach your goal on 10 training days.',t:'bronze',g:'bolt',v:c=>c.trainHits,need:10},
+  {id:'train50',n:'Built to last',d:'Reach your goal on 50 training days.',t:'gold',g:'bolt',v:c=>c.trainHits,need:50},
+  {id:'rest10',n:'Rest well',d:'Reach your goal on 10 rest days.',t:'bronze',g:'moon',v:c=>c.restHits,need:10},
+  {id:'oz1k',n:'1,000 ounces',d:'Drink 1,000 oz in total.',t:'bronze',g:'wave',v:c=>c.oz,need:1000},
+  {id:'oz5k',n:'Bathtub',d:'5,000 oz, about a full bathtub.',t:'silver',g:'wave',v:c=>c.oz,need:5000},
+  {id:'oz10k',n:'Hot tub',d:'10,000 oz in total.',t:'gold',g:'wave',v:c=>c.oz,need:10000},
+  {id:'oz50k',n:'Water tower',d:'50,000 oz in total.',t:'steel',g:'wave',v:c=>c.oz,need:50000},
+  {id:'variety',n:'Mixed it up',d:'Log 5 kinds of drinks.',t:'aqua',g:'cups',v:c=>c.drinks,need:5},
+  {id:'bottles',n:'Collector',d:'Add 3 bottles in Settings.',t:'aqua',g:'bottles',v:c=>c.bottles,need:3},
+  {id:'backup',n:'Safe keeping',d:'Download a backup of your data.',t:'steel',g:'shield',v:c=>c.backup,need:1}];
+function checkAch(){
+  const first=!S.ach||typeof S.ach!=='object';if(first)S.ach={};
+  const c=achCtx(),now=Date.now(),newOnes=[];
+  ACH.forEach(a=>{if(!S.ach[a.id]&&a.v(c)>=a.need){S.ach[a.id]=now;newOnes.push(a)}});
+  if(newOnes.length){save();if(!first){toast(newOnes.length===1?`Award earned: ${newOnes[0].n}`:`${newOnes.length} awards earned`,false);if(tab==='awards')drawAwards()}}
+}
+function drawAwards(){
+  const c=achCtx(),cur=curStreak();
+  $('aStreak').textContent=cur;$('aBest').textContent=Math.max(c.best,cur);
+  const t=today(),left=Math.max(0,Math.round(goalOf(t)-total(t)));
+  $('aNote').textContent=hit(t)?'Today counts. Your streak is safe.':cur?`Drink ${left} more oz today to keep your ${cur}-day streak.`:`Reach today's goal (${left} oz to go) to start a streak.`;
+  const got=ACH.filter(a=>S.ach&&S.ach[a.id]).length;$('aCount').textContent=`${got} of ${ACH.length}`;
+  const order=[...ACH].sort((a,b)=>(!!(S.ach&&S.ach[b.id]))-(!!(S.ach&&S.ach[a.id])));
+  $('badges').innerHTML=order.map(a=>{const when=S.ach&&S.ach[a.id],[c1,c2]=TIER[a.t],v=Math.min(a.v(c),a.need);
+    return `<div class="badge${when?'':' locked'}">${G(c1,c2,GL[a.g])}<b>${a.n}</b><p>${a.d}</p>${when?`<span class="when">Earned ${new Date(when).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}</span>`:`<div class="pbar"><i style="width:${v/a.need*100}%"></i></div><span class="pt">${Math.floor(v).toLocaleString()} / ${a.need.toLocaleString()}</span>`}</div>`}).join('');
+}
+
 /* ---------- backup ---------- */
 $('bkSave').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'iron-canteen',saved:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='iron-canteen-backup-'+key(new Date())+'.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('bkMsg').textContent='Backup downloaded.'});
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);S.set.backedUp=1;save();checkAch();$('bkMsg').textContent='Backup downloaded.'});
 $('bkFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;const m=$('bkMsg');
   try{const j=JSON.parse(await f.text());if(j.app!=='iron-canteen'||!j.data||typeof j.data.days!=='object')throw 0;

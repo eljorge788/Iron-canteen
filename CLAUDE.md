@@ -4,7 +4,7 @@ Chris's water and drink tracker, a sister app to Arc & Iron, published with GitH
 https://eljorge788.github.io/Iron-canteen/ (repo name has a capital I; Pages paths are case-sensitive)
 
 ## Layout
-- `index.html`: the whole app (markup, CSS and JS in one file, no build step).
+- `index.html`: the whole app (markup, CSS and JS in one file, no build step). Four views (`#v-today`, `#v-log`, `#v-awards`, `#v-set`) switched by the bottom tab bar (`showTab()`); only one is visible at a time. Today: canteen, add water, bottle picker, other drinks, pace. Log: today's entries, last 7 days, past days list (`drawDays()`). Awards: streaks and badges. Settings: Is my goal right? guide, goal calculator, settings, backup, install help, drink notes.
 - `sw.js`: service worker. Network-first for the page so updates reach phones on next open. Bump `CACHE` when changing icons or the manifest.
 - `manifest.webmanifest` and `icons/`: home-screen install. `icons/badge.svg` is the master logo (steel canteen, leather strap, aqua water); PNGs are exported from it with rsvg-convert (maskable = the badge scaled to 80% on the same ground).
 
@@ -17,6 +17,9 @@ Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":
 - Keep the key and record shapes backward compatible so updates never wipe anyone's history. Never remove a `DRINKS` id; old entries refer to it.
 - New days take their mode from `set.train`; changing settings never rewrites past days.
 - Backup files use `app: "iron-canteen"`; restore merges entries (dedupes on ts+oz) instead of replacing.
+
+## Achievements
+`ACH` lists badges ({id, n, d, t tier, g glyph, v(ctx), need}); `achCtx()` counts everything from the log. `checkAch()` runs on every render and stores the earn time in `S.ach[id]`; earned badges are never taken away and ids must never change. The first run credits past history silently. Streaks are recounted from the log (`curStreak()`, `bestStreak()`); a day counts when `total >= goalOf(day)`. Today's unfinished day doesn't break the current streak.
 
 ## Drink factors
 From the beverage hydration index research: Maughan et al. 2016 (AJCN 103:717) found cola, diet cola, coffee, tea, juice, sparkling water and sports drinks no different from water over 4 h, milk better. Millard-Stafford et al. 2025 (Nutrients 17:2913) found high-caffeine energy drinks around 0.92 of water, so they count at 0.9. Caffeine per oz values are typical label amounts.
