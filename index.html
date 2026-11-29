@@ -102,6 +102,27 @@ details.set[open]>summary::after{content:"–"}
 .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:6px}
 .times label{font-size:13px;color:var(--mute);display:grid;gap:3px}
 .msg{font-size:14px;margin-top:8px;min-height:1.2em}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;padding:8px 10px}
+.seg button[aria-pressed=true]{background:var(--aqua);color:#062635;border-color:var(--aqua)}
+.hgt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.act{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:grid;gap:8px}
+.act .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.act label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.act select,.act input{width:100%}
+.act .days{margin:0}
+.act .x{justify-self:end;min-height:36px;padding:4px 12px;font-size:14px;color:var(--mute)}
+.res{margin-top:14px;border-radius:14px;padding:14px;background:color-mix(in srgb,var(--aqua) 10%,var(--card));border:1px solid color-mix(in srgb,var(--aqua) 40%,var(--line))}
+.res .goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}
+.res .g{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.res .g .num{font-size:24px;display:block;line-height:1.1}
+.res .g span:last-child{font-size:12px;color:var(--mute)}
+.res ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.res li{margin:2px 0}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+#calcBox .field{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.seg button{white-space:nowrap}
+.toast{visibility:hidden}.toast.on{visibility:visible}
 footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color:var(--mute);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(140%);background:#1B2328;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px;z-index:9;max-width:92vw}
 .toast.on{transform:translateX(-50%) translateY(0)}
@@ -203,6 +224,25 @@ footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color
   </section>
 
   <section class="band">
+    <details class="set" id="calcBox">
+      <summary>Goal calculator</summary>
+      <div class="setb">
+        <p class="note" style="margin-top:0">Answer a few questions to get daily goals that fit your body and your training. Nothing leaves your phone.</p>
+        <div class="field"><label>Units</label><div class="seg" id="cUnits" role="group" aria-label="Units"><button type="button" data-v="us">lb / ft</button><button type="button" data-v="metric">kg / cm</button></div></div>
+        <div class="field"><label>Sex</label><div class="seg" id="cSex" role="group" aria-label="Sex"><button type="button" data-v="m">Male</button><button type="button" data-v="f">Female</button></div></div>
+        <div class="field"><label for="cAge">Age</label><input id="cAge" type="number" inputmode="numeric" min="18" max="110"></div>
+        <div class="field"><label id="cHtL">Height</label><div class="hgt" id="cHtUS"><input id="cFt" type="number" inputmode="numeric" min="4" max="7" placeholder="ft" aria-label="Height, feet"><input id="cIn" type="number" inputmode="decimal" min="0" max="11.9" step="any" placeholder="in" aria-label="Height, inches"></div><input id="cCm" type="number" inputmode="decimal" min="120" max="230" placeholder="cm" aria-label="Height in centimeters" hidden></div>
+        <div class="field"><label for="cWt" id="cWtL">Weight (lb)</label><input id="cWt" type="number" inputmode="decimal" min="60" max="700" step="any"></div>
+        <div class="field" id="cPregRow" hidden><label for="cPreg">Pregnant or breastfeeding?</label><select id="cPreg"><option value="no">No</option><option value="preg">Pregnant</option><option value="bf">Breastfeeding</option></select></div>
+        <div class="field"><label for="cClim">Where you spend most days</label><select id="cClim"><option value="mild">Mild or air-conditioned</option><option value="warm">Warm</option><option value="hot">Hot or humid</option></select></div>
+        <div class="field"><label for="cAlt">Altitude</label><select id="cAlt"><option value="low">Below 8,000 ft</option><option value="high">8,000 ft or higher</option></select></div>
+        <h2 style="font-size:18px;margin:16px 0 0">Your activities</h2>
+        <p class="hint">Add each kind of training you do, how hard, how long, and which days. Include sweaty work like yard work or a physical job.</p>
+        <div id="cActs"></div>
+        <button type="button" id="cAdd" style="margin-top:10px">+ Add activity</button>
+        <div class="res" id="cRes" aria-live="polite"></div>
+      </div>
+    </details>
     <details class="set" id="setBox">
       <summary>Settings</summary>
       <div class="setb">
@@ -264,9 +304,16 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 const $=id=>document.getElementById(id);
 const r1=n=>Math.round(n*10)/10;
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const dayOf=k=>{if(!S.days[k]){const [y,m,d]=k.split('-').map(Number);const wd=new Date(y,m-1,d).getDay();return{mode:S.set.train.includes(wd)?'train':'rest',entries:[]}}return S.days[k]};
+const wdOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+// Each day keeps the goal it started with, so changing settings never rewrites history.
+const goalFor=(mode,wd)=>mode==='rest'?S.set.goalR:((Array.isArray(S.set.dayGoal)&&Number(S.set.dayGoal[wd]))||S.set.goalT);
+const dayOf=k=>{if(!S.days[k]){const wd=wdOf(k),mode=S.set.train.includes(wd)?'train':'rest';return{mode,goal:goalFor(mode,wd),entries:[]}}return S.days[k]};
 const today=()=>{const k=key(new Date());if(!S.days[k])S.days[k]=dayOf(k);return S.days[k]};
-const goalOf=d=>d.mode==='rest'?S.set.goalR:S.set.goalT;
+const goalOf=d=>Number(d.goal)||(d.mode==='rest'?S.set.goalR:S.set.goalT);
+const setMode=mode=>{const k=key(new Date()),d=today();d.mode=mode;d.goal=goalFor(mode,wdOf(k));save();render()};
+const refreshToday=()=>{const k=key(new Date()),d=today();d.goal=goalFor(d.mode,wdOf(k))};
+// older saves: give every stored day the goal it was shown with
+Object.values(S.days).forEach(d=>{if(d&&!Number(d.goal))d.goal=d.mode==='rest'?S.set.goalR:S.set.goalT});
 const total=d=>d.entries.reduce((a,e)=>a+(Number(e.oz)||0),0);
 const fmtT=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const parseHM=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return{h:h||0,m:m||0}};
@@ -308,7 +355,7 @@ function render(){
   $('bottles').textContent=`${r1(t/B)} of ${nb} bottles (${B} oz)`;
   const frac=Math.min(t/g,1);$('water').style.transform=`translateY(${140-frac*140}px)`;
   $('mTrain').setAttribute('aria-pressed',d.mode!=='rest');$('mRest').setAttribute('aria-pressed',d.mode==='rest');
-  $('mTrain').textContent=`Training · ${S.set.goalT} oz`;$('mRest').textContent=`Rest · ${S.set.goalR} oz`;
+  {const wd=now.getDay();$('mTrain').textContent=`Training · ${goalFor('train',wd)} oz`;$('mRest').textContent=`Rest · ${goalFor('rest',wd)} oz`}
   $('addFull').textContent=`+ Full bottle (${B} oz)`;$('addHalf').textContent=`+ Half`;$('addHalf').setAttribute('aria-label',`Add half a bottle, ${r1(B/2)} oz`);
 
   // pace
@@ -365,8 +412,8 @@ $('custom').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat(
 $('undo').addEventListener('click',undoLast);
 $('toastU').addEventListener('click',undoLast);
 $('log').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;today().entries.splice(+b.dataset.i,1);save();render()});
-$('mTrain').addEventListener('click',()=>{today().mode='train';save();render()});
-$('mRest').addEventListener('click',()=>{today().mode='rest';save();render()});
+$('mTrain').addEventListener('click',()=>setMode('train'));
+$('mRest').addEventListener('click',()=>setMode('rest'));
 
 /* ---------- settings ---------- */
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -376,11 +423,126 @@ function fillSettings(){
   $('sTimes').innerHTML=S.set.times.map((t,i)=>`<label>Check-in ${i+1}<input type="time" data-ti="${i}" value="${/^\d\d:\d\d$/.test(t)?t:''}"></label>`).join('');
 }
 const flash=t=>{$('setMsg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('setMsg').textContent='',2500)};
-function numSet(id,k,lo,hi){$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);if(v>=lo&&v<=hi){S.set[k]=r1(v);save();marks();render();flash('Saved')}else{$(id).value=S.set[k];flash(`Use a number from ${lo} to ${hi}`)}})}
+function numSet(id,k,lo,hi){$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);if(v>=lo&&v<=hi){S.set[k]=k==='bottle'?r1(v):Math.round(v);if(k==='goalT'&&S.set.dayGoal){S.set.dayGoal=null;flash('Saved. Every training day now uses this goal.')}else flash('Saved');if(k!=='bottle')refreshToday();save();marks();render()}else{$(id).value=S.set[k];flash(`Use a number from ${lo} to ${hi}`)}})}
 numSet('sBottle','bottle',4,128);numSet('sGoalT','goalT',16,300);numSet('sGoalR','goalR',16,300);
 $('sDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;const w=+b.dataset.wd;S.set.train=S.set.train.includes(w)?S.set.train.filter(x=>x!==w):[...S.set.train,w];save();fillSettings();flash('Saved. Applies to new days; switch today at the top.')});
 $('sTimes').addEventListener('change',e=>{const i=e.target.dataset.ti;if(i==null)return;if(e.target.value){S.set.times[+i]=e.target.value;save();render();flash('Saved')}});
 $('sTheme').addEventListener('change',()=>{S.set.theme=$('sTheme').value;save();applyTheme()});
+
+
+/* ---------- goal calculator ----------
+   Base: National Academies (IOM 2005) adequate intake from drinks: men 3.0 L (101 oz), women 2.2 L (74 oz),
+   pregnancy 2.3 L, breastfeeding 3.1 L. Blended half-and-half with a body-size estimate of 28 mL/kg
+   (about 35 mL/kg total water, 80% of it from drinks). At BMI 30+ the weight is adjusted with height:
+   ideal weight (Devine) + 0.4 x the rest, as clinical fluid formulas do.
+   Activities: sweat-loss estimate = typical rate for the activity x intensity x conditions x body size,
+   capped at 2 L/h (ACSM: most people sweat 0.5-2 L/h), replaced 1:1 that day. */
+const ACTS=[
+  {id:'func',name:'Functional fitness / HIIT',r:.8},
+  {id:'bells',name:'Kettlebell, mace or club',r:.8},
+  {id:'lift',name:'Weightlifting / strength',r:.5},
+  {id:'run',name:'Running',r:1},
+  {id:'cycle',name:'Cycling',r:.8},
+  {id:'walk',name:'Walking',r:.4},
+  {id:'hike',name:'Hiking / rucking',r:.6},
+  {id:'sport',name:'Team or court sports',r:1},
+  {id:'swim',name:'Swimming',r:.4},
+  {id:'yoga',name:'Yoga / mobility',r:.25},
+  {id:'hotyoga',name:'Hot yoga',r:1},
+  {id:'work',name:'Yard or physical work',r:.7},
+  {id:'other',name:'Other',r:.6}];
+const AMAP=Object.fromEntries(ACTS.map(a=>[a.id,a]));
+const INT={easy:{n:'Easy',f:.7},mod:{n:'Moderate',f:1},hard:{n:'Hard',f:1.3}};
+const COND={in:{n:'Indoors / cool',f:1},warm:{n:'Warm',f:1.25},hot:{n:'Hot or humid',f:1.5}};
+const OZ=33.814;
+const P=()=>{if(!S.set.profile||typeof S.set.profile!=='object')S.set.profile={units:'us',sex:'',age:'',ft:'',inch:'',cm:'',wt:'',preg:'no',clim:'mild',alt:'low',acts:[]};
+  if(!Array.isArray(S.set.profile.acts))S.set.profile.acts=[];return S.set.profile};
+
+function calc(p){
+  const num=v=>parseFloat(v);
+  const kg=p.units==='metric'?num(p.wt):num(p.wt)*.45359;
+  const cm=p.units==='metric'?num(p.cm):((num(p.ft)||0)*12+(num(p.inch)||0))*2.54;
+  if(!(p.sex==='m'||p.sex==='f'))return{err:'Choose male or female.'};
+  if(!(kg>=27&&kg<=320))return{err:'Enter your weight.'};
+  if(!(cm>=120&&cm<=230))return{err:'Enter your height.'};
+  const age=num(p.age);
+  const bmi=kg/((cm/100)**2);
+  const ibw=(p.sex==='m'?50:45.5)+.91*(cm-152.4);
+  const useAdj=bmi>=30&&ibw<kg,adj=useAdj?ibw+.4*(kg-ibw):kg;
+  const ai=p.sex==='m'?101:74;
+  const bodyEst=adj*28/1000*OZ;
+  const lines=[];
+  let base=.5*ai+.5*bodyEst;
+  lines.push(`Base need: ${Math.round(base)} oz. A blend of the National Academies guideline (${ai} oz from drinks for ${p.sex==='m'?'men':'women'}) and an estimate for your size${useAdj?' (weight adjusted for height, since BMI is 30 or more)':''}.`);
+  if(p.sex==='f'&&p.preg==='preg'){base+=4;lines.push('Pregnancy: +4 oz.')}
+  if(p.sex==='f'&&p.preg==='bf'){base+=31;lines.push('Breastfeeding: +31 oz.')}
+  const climAdd={mild:0,warm:8,hot:16}[p.clim]||0;if(climAdd)lines.push(`${p.clim==='hot'?'Hot or humid':'Warm'} days: +${climAdd} oz.`);
+  const altAdd=p.alt==='high'?16:0;if(altAdd)lines.push('High altitude: +16 oz (you lose more water breathing).');
+  const rest=Math.round(base+climAdd+altAdd);
+  const size=Math.min(1.5,Math.max(.75,kg/75));
+  const per=[0,0,0,0,0,0,0],has=[false,false,false,false,false,false,false];
+  p.acts.forEach(a=>{const A=AMAP[a.type],mins=num(a.min);if(!A||!(mins>0)||!Array.isArray(a.days)||!a.days.length)return;
+    const rate=Math.min(2,A.r*(INT[a.int]||INT.mod).f*(COND[a.cond]||COND.in).f*size);
+    const oz=Math.round(rate*mins/60*OZ);
+    a.days.forEach(w=>{if(w>=0&&w<=6){per[w]+=oz;has[w]=true}});
+    lines.push(`${A.name}, ${(INT[a.int]||INT.mod).n.toLowerCase()}, ${mins} min: about ${oz} oz of sweat to replace (${(rate*OZ).toFixed(0)} oz an hour).`)});
+  const dayGoal=per.map((x,w)=>has[w]?rest+x:null);
+  const tr=dayGoal.filter(x=>x!=null);
+  return{rest,dayGoal,train:dayGoal.map((x,w)=>x!=null?w:-1).filter(w=>w>=0),goalT:tr.length?Math.round(tr.reduce((a,b)=>a+b,0)/tr.length):rest,lines,age};
+}
+
+function drawActs(){
+  const p=P();
+  $('cActs').innerHTML=p.acts.map((a,i)=>`<div class="act" data-a="${i}">
+    <label>Activity<select data-k="type">${ACTS.map(x=>`<option value="${x.id}"${a.type===x.id?' selected':''}>${x.name}</option>`).join('')}</select></label>
+    <div class="two"><label>How hard<select data-k="int">${Object.entries(INT).map(([k,v])=>`<option value="${k}"${a.int===k?' selected':''}>${v.n}</option>`).join('')}</select></label>
+    <label>Minutes each time<input data-k="min" type="number" inputmode="numeric" min="5" max="600" value="${Number(a.min)||''}"></label></div>
+    <label>Conditions<select data-k="cond">${Object.entries(COND).map(([k,v])=>`<option value="${k}"${a.cond===k?' selected':''}>${v.n}</option>`).join('')}</select></label>
+    <div><span class="hint">Days</span><div class="days">${[1,2,3,4,5,6,0].map(w=>`<button type="button" data-w="${w}" aria-pressed="${(a.days||[]).includes(w)}">${DN[w]}</button>`).join('')}</div></div>
+    <button type="button" class="x" data-rm="${i}">Remove</button></div>`).join('')||'<p class="hint" style="margin-top:8px">No activities yet.</p>';
+}
+function drawCalc(){
+  const p=P(),us=p.units!=='metric';
+  [...$('cUnits').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(us?'us':'metric')));
+  [...$('cSex').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===p.sex));
+  $('cHtUS').hidden=!us;$('cCm').hidden=us;$('cWtL').textContent=us?'Weight (lb)':'Weight (kg)';
+  $('cPregRow').hidden=p.sex!=='f';
+  const r=calc(p),box=$('cRes');
+  if(r.err){box.innerHTML='';const q=document.createElement('p');q.className='hint';q.style.margin='0';q.textContent=r.err+' Your goals will show here.';box.appendChild(q);return}
+  const order=[1,2,3,4,5,6,0];
+  box.innerHTML=`<h2 style="font-size:18px;margin:0">Your daily goals</h2>
+    <div class="goals">${order.map(w=>`<div class="g"><span class="num">${r.dayGoal[w]??r.rest}</span><span>${DN[w]} · ${r.dayGoal[w]!=null?'training':'rest'}</span></div>`).join('')}</div>
+    <p class="hint" style="margin:0">Ounces from drinks. Food adds roughly another 20%.</p>
+    <ul>${r.lines.map(l=>`<li>${l}</li>`).join('')}</ul>
+    ${r.age>=65?'<p class="hint">Thirst fades with age, so drink on a schedule rather than waiting to feel thirsty.</p>':''}
+    <p class="hint">These are estimates. Sweat rates vary a lot from person to person. If you have kidney or heart problems or take water pills, ask your doctor first.</p>
+    <div class="row"><button type="button" class="go" id="cUse">Use these goals</button></div><p class="msg" id="cMsg"></p>`;
+  $('cUse').addEventListener('click',()=>{const r2=calc(P());if(r2.err)return;
+    S.set.goalR=r2.rest;S.set.goalT=r2.goalT;S.set.dayGoal=r2.dayGoal;S.set.train=r2.train;
+    refreshToday();
+    save();fillSettings();render();$('cMsg').textContent='Saved. New goals start today; past days keep theirs.'});
+}
+function initCalc(){
+  const p=P();
+  $('cAge').value=p.age;$('cFt').value=p.ft;$('cIn').value=p.inch;$('cCm').value=p.cm;$('cWt').value=p.wt;$('cPreg').value=p.preg;$('cClim').value=p.clim;$('cAlt').value=p.alt;
+  if(!p.sex)$('calcBox').open=true;
+  const bind=(id,k)=>$(id).addEventListener('input',()=>{P()[k]=$(id).value;save();drawCalc()});
+  bind('cAge','age');bind('cFt','ft');bind('cIn','inch');bind('cCm','cm');bind('cWt','wt');
+  [['cPreg','preg'],['cClim','clim'],['cAlt','alt']].forEach(([id,k])=>$(id).addEventListener('change',()=>{P()[k]=$(id).value;save();drawCalc()}));
+  $('cSex').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;P().sex=b.dataset.v;save();drawCalc()});
+  $('cUnits').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const q=P(),to=b.dataset.v;if(q.units===to)return;
+    const w=parseFloat(q.wt);if(w>0)q.wt=String(to==='metric'?Math.round(w*.45359):Math.round(w/.45359));
+    if(to==='metric'){const i=(parseFloat(q.ft)||0)*12+(parseFloat(q.inch)||0);if(i>0)q.cm=String(Math.round(i*2.54))}
+    else{const c=parseFloat(q.cm);if(c>0){const i=Math.round(c/2.54);q.ft=String(Math.floor(i/12));q.inch=String(i%12)}}
+    q.units=to;$('cWt').value=q.wt;$('cFt').value=q.ft;$('cIn').value=q.inch;$('cCm').value=q.cm;save();drawCalc()});
+  $('cAdd').addEventListener('click',()=>{P().acts.push({type:'func',int:'mod',min:30,cond:'in',days:[]});save();drawActs();drawCalc()});
+  $('cActs').addEventListener('click',e=>{const row=e.target.closest('[data-a]');if(!row)return;const a=P().acts[+row.dataset.a];
+    const rm=e.target.closest('[data-rm]');if(rm){P().acts.splice(+rm.dataset.rm,1);save();drawActs();drawCalc();return}
+    const w=e.target.closest('button[data-w]');if(w){const n=+w.dataset.w;a.days=(a.days||[]).includes(n)?a.days.filter(x=>x!==n):[...(a.days||[]),n];w.setAttribute('aria-pressed',a.days.includes(n));save();drawCalc()}});
+  const upd=e=>{const row=e.target.closest('[data-a]'),k=e.target.dataset.k;if(!row||!k)return;P().acts[+row.dataset.a][k]=e.target.value;save();drawCalc()};
+  $('cActs').addEventListener('input',upd);$('cActs').addEventListener('change',upd);
+  drawActs();drawCalc();
+}
 
 /* ---------- backup ---------- */
 $('bkSave').addEventListener('click',()=>{
@@ -392,7 +554,7 @@ $('bkFile').addEventListener('change',async e=>{
   try{const j=JSON.parse(await f.text());if(j.app!=='iron-canteen'||!j.data||typeof j.data.days!=='object')throw 0;
     // merge: keep every entry from both, no duplicates
     Object.entries(j.data.days).forEach(([k,d])=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!d||!Array.isArray(d.entries))return;
-      const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',entries:[]};const seen=new Set(cur.entries.map(x=>x.ts+':'+x.oz));
+      const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};const seen=new Set(cur.entries.map(x=>x.ts+':'+x.oz));
       d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}if(!seen.has(ent.ts+':'+ent.oz))cur.entries.push(ent)});
       cur.entries.sort((a,b)=>a.ts-b.ts);S.days[k]=cur});
     if(j.data.set)S.set=Object.assign({},S.set,j.data.set);
@@ -401,7 +563,7 @@ $('bkFile').addEventListener('change',async e=>{
   e.target.value=''});
 
 /* ---------- start ---------- */
-applyTheme();fillSettings();marks();showDrink();render();save();
+applyTheme();fillSettings();marks();showDrink();initCalc();render();save();
 if(!storageOK)$('bkMsg').textContent='This browser is not letting the app save. Try opening it in Safari or Chrome.';
 setInterval(render,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});

@@ -9,7 +9,9 @@ https://eljorge788.github.io/Iron-canteen/ (repo name has a capital I; Pages pat
 - `manifest.webmanifest` and `icons/`: home-screen install. `icons/badge.svg` is the master logo (steel canteen, leather strap, aqua water); PNGs are exported from it with rsvg-convert (maskable = the badge scaled to 80% on the same ground).
 
 ## Data
-Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":{mode:'train'|'rest', entries:[{oz, ts, drink?, raw?, caf?}]}}, set:{bottle, goalT, goalR, train:[weekday numbers, 0=Sun], times:["HH:MM"...], theme}}`.
+Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":{mode:'train'|'rest', goal, entries:[{oz, ts, drink?, raw?, caf?}]}}, set:{bottle, goalT, goalR, dayGoal?:[7 oz-or-null, 0=Sun], train:[weekday numbers, 0=Sun], times:["HH:MM"...], theme, profile?}}`.
+- Each day stores the `goal` it started with (`goalFor(mode, weekday)`); older saves get one stamped on load. `goalOf(d)` reads it. Switching Training/Rest updates today's goal only.
+- `set.dayGoal` comes from the goal calculator (per-weekday training goals); editing the training goal by hand clears it.
 - `oz` is the amount credited as water. For drinks, `raw` is the size drunk, `drink` an id from `DRINKS`, `caf` mg of caffeine.
 - Keep the key and record shapes backward compatible so updates never wipe anyone's history. Never remove a `DRINKS` id; old entries refer to it.
 - New days take their mode from `set.train`; changing settings never rewrites past days.
@@ -17,6 +19,9 @@ Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":
 
 ## Drink factors
 From the beverage hydration index research: Maughan et al. 2016 (AJCN 103:717) found cola, diet cola, coffee, tea, juice, sparkling water and sports drinks no different from water over 4 h, milk better. Millard-Stafford et al. 2025 (Nutrients 17:2913) found high-caffeine energy drinks around 0.92 of water, so they count at 0.9. Caffeine per oz values are typical label amounts.
+
+## Goal calculator
+`calc(profile)` in index.html. Base = half the IOM 2005 drinks AI (men 101 oz, women 74 oz) + half of 28 mL/kg body weight (adjusted at BMI 30+: Devine ideal weight + 0.4 x excess). Pregnancy +4 oz, breastfeeding +31 oz (AI 2.3 L / 3.1 L from drinks). Climate +0/8/16 oz, altitude 8,000 ft+ +16 oz. Each activity adds sweat replaced 1:1: `ACTS` rate (L/h, moderate, cool, 75 kg) x intensity (0.7/1/1.3) x conditions (1/1.25/1.5) x body size (kg/75, 0.75-1.5), capped at 2 L/h (ACSM range 0.5-2). "Use these goals" sets goalR, goalT (average of training days), dayGoal and train. Profile is stored in `set.profile`; never add a profile field that a backup restore would need to drop.
 
 ## Working on it
 - Test changes before pushing (a jsdom smoke test: log water and a drink, reload, check the entries survive, restore a backup).
