@@ -18,6 +18,8 @@ Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":
 - New days take their mode from `set.train`; changing settings never rewrites past days.
 - Backup files use `app: "iron-canteen"`; restore merges entries (dedupes on ts+oz) instead of replacing.
 
+- Sister app: `soulCard()` (start of `render()`) shows Iron Soul's "Today's verse" from `ironsoul-today` `{date,t,ref,v,ver,pname,done}` when `ironsoul` exists in this browser; `set.soul===false` hides it (Settings).
+
 ## Achievements
 `ACH` lists badges ({id, n, d, t tier, g glyph, v(ctx), need}); `achCtx()` counts everything from the log. `checkAch()` runs on every render and stores the earn time in `S.ach[id]`; earned badges are never taken away and ids must never change. The first run credits past history silently. Streaks are recounted from the log (`curStreak()`, `bestStreak()`); a day counts when `total >= goalOf(day)`. Today's unfinished day doesn't break the current streak.
 
