@@ -234,6 +234,7 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
 
 <main class="wrap">
   <div data-news-card style="margin:16px max(5vw,16px) 0"></div>
+  <div data-tour-card style="margin:16px max(5vw,16px) 0"></div>
   <div data-ib-card></div>
   <div id="swCard"></div>
   <section class="band">
@@ -432,6 +433,10 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
         <p class="msg" id="setMsg" aria-live="polite"></p>
       </div>
     </details>
+    <details class="set" id="tourBox">
+      <summary>How it works</summary>
+      <div class="setb"><div id="tourPanel"></div></div>
+    </details>
     <details class="set">
       <summary>What’s new</summary>
       <div class="setb"><div id="newsPanel"></div></div>
@@ -451,14 +456,14 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
         <p class="msg" id="bkMsg" aria-live="polite"></p>
       </div>
     </details>
-    <details class="set">
+    <details class="set" id="homeBox">
       <summary>Add to your home screen</summary>
       <div class="setb">
         <p class="note" style="margin-top:0"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full screen with the canteen icon and works offline.</p>
         <p class="note"><b>Android:</b> open the Chrome menu (⋮) and tap <b>Add to Home screen</b> or <b>Install app</b>.</p>
       </div>
     </details>
-    <details class="set">
+    <details class="set" id="drinkNotes">
       <summary>How drinks are counted</summary>
       <div class="setb">
         <p class="note" style="margin-top:0">Most drinks hydrate about the same as water, so they count 1:1. In a study comparing 13 drinks (Maughan et al., 2016), cola, diet cola, coffee, tea, juice, sparkling water and sports drinks led to about the same urine output as water. Milk held on to more.</p>
@@ -716,6 +721,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'iron-canteen',label:'Iron Canteen',mount:'newsPanel',used:()=>localStorage.getItem('ironcanteen')!==null,
  list:[
+ {"id":"2026-12-08b","items":["A quick guided tour, plus How it works in Settings: every feature explained, with Show me buttons."]},
  {
   "id": "2026-12-08",
   "items": [
@@ -726,6 +732,399 @@ IronNews.init({app:'iron-canteen',label:'Iron Canteen',mount:'newsPanel',used:()
   ]
  }
 ]});
+</script>
+<script>
+/* ==== IronTour: guided tour and How it works guide (shared by Arc & Iron, Iron Canteen, Iron Soul; keep the three copies the same) ====
+   Tour: dims the page and highlights one real element at a time with a short note (Back / Next / Skip), switching tabs as it goes.
+   Guide: every feature, grouped, each with Show me (switches tab, opens the section, highlights it).
+   localStorage `tour-<app>` = {s}: 'new' (auto-start once the app is ready), 'offer' (existing user: a one-time card offers it),
+   'no' (said No thanks), 'done' (finished or skipped). Take the tour is always in the guide.
+   Config: {app, label, tabSel ('button[data-tab="%"]'; % = tab name), steps:[{tab, sel, open, t, x}],
+            guide:[{h, items:[{t, x, tab, sel, open}]}], mount (guide panel id), used(), canStart(), btn} */
+const IronTour=(()=>{
+  let C=null,run=null,i=0,ov=null,hole=null,bub=null,openG={};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key=()=>'tour-'+C.app;
+  const st=()=>{try{return(JSON.parse(localStorage.getItem(key())||'null')||{}).s}catch(e){return undefined}};
+  const setSt=s=>{try{localStorage.setItem(key(),JSON.stringify({s}))}catch(e){}};
+  const B=(x)=>` class="${C.btn?C.btn+' ':''}${x||''}"`;
+  function goTab(t){if(!t)return;const b=document.querySelector(C.tabSel.replace('%',t));if(b&&b.getAttribute('aria-selected')!=='true'&&!b.classList.contains('on'))b.click();else if(b)b.click()}
+  const visible=el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'};
+  function target(s){if(!s.sel)return null;const el=document.querySelector(s.sel);
+    if(el&&s.open){let d=el.tagName==='DETAILS'?el:el.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}}
+    // a closed <details> parent hides the element: open it so it can be seen
+    if(el&&!visible(el)){let d=el.closest('details:not([open])');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details:not([open])')}}
+    return visible(el)?el:null}
+  function ui(){if(ov)return;ov=document.createElement('div');ov.className='tr-ov';ov.setAttribute('aria-hidden','true');
+    hole=document.createElement('div');hole.className='tr-hole';bub=document.createElement('div');bub.className='tr-bub';bub.setAttribute('role','dialog');bub.setAttribute('aria-live','polite');
+    document.body.append(ov,hole,bub);window.addEventListener('resize',place);window.addEventListener('scroll',place,true);document.addEventListener('keydown',keys)}
+  function close(){if(!ov)return;[ov,hole,bub].forEach(e=>e.remove());ov=hole=bub=null;window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);document.removeEventListener('keydown',keys);run=null}
+  function keys(e){if(e.key==='Escape')finish();else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1)}
+  let cur=null;
+  function place(){if(!bub)return;const vw=innerWidth,vh=innerHeight,w=Math.min(340,vw-24);bub.style.width=w+'px';
+    if(!cur){hole.style.display='none';ov.style.background='rgba(0,0,0,.55)';bub.style.left=(vw-w)/2+'px';bub.style.top=Math.max(12,(vh-bub.offsetHeight)/2)+'px';return}
+    ov.style.background='transparent';hole.style.display='block';
+    const r=cur.getBoundingClientRect(),p=6,top=Math.max(4,r.top-p),bot=Math.min(vh-4,r.bottom+p);
+    Object.assign(hole.style,{left:Math.max(4,r.left-p)+'px',top:top+'px',width:Math.min(vw-8,r.width+2*p)+'px',height:Math.max(0,bot-top)+'px'});
+    const h=bub.offsetHeight;let y=bot+10;if(y+h>vh-8)y=top-h-10;if(y<8)y=vh-h-12;
+    bub.style.top=Math.max(8,y)+'px';bub.style.left=Math.min(vw-w-12,Math.max(12,r.left+r.width/2-w/2))+'px'}
+  function show(){const s=run[i],single=run.length===1;goTab(s.tab);
+    setTimeout(()=>{if(!run)return;cur=target(s);
+      if(cur){const r=cur.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-180)cur.scrollIntoView({block:r.height>innerHeight*.6?'start':'center'})}
+      const miss=!cur&&s.sel?`<p class="tr-x tr-m">You’ll see this once you start using it.</p>`:'';
+      bub.innerHTML=`<p class="tr-n">${single?esc(C.label):`${i+1} of ${run.length}`}</p><p class="tr-t">${esc(s.t)}</p><p class="tr-x">${esc(s.x)}</p>${miss}
+        <div class="tr-row">${single?`<button type="button" class="tr-go" data-tr="end">Got it</button>`
+          :`${i?`<button type="button" class="tr-bk" data-tr="back">Back</button>`:''}<button type="button" class="tr-go" data-tr="next">${i===run.length-1?'Done':'Next'}</button><button type="button" class="tr-sk" data-tr="end">${i===run.length-1?'':'Skip tour'}</button>`}</div>`;
+      requestAnimationFrame(()=>{place();const b=bub&&bub.querySelector('.tr-go');if(b)b.focus({preventScroll:true})})},120)}
+  function step(d){if(!run)return;const n=i+d;if(n<0)return;if(n>=run.length){finish();return}i=n;show()}
+  function finish(){const was=run&&run.length>1;close();if(was){setSt('done');render()}}
+  function start(steps){if(!C)return;ui();run=steps||C.steps;i=0;show()}
+  function showMe(g,k){const it=C.guide[g]&&C.guide[g].items[k];if(!it)return;start([{tab:it.tab,sel:it.sel,open:it.open,t:it.t,x:it.x}])}
+  function click(e){const b=e.target.closest&&e.target.closest('[data-tr]');if(!b||!C)return;const a=b.dataset.tr;
+    if(a==='next')step(1);else if(a==='back')step(-1);else if(a==='end')finish();
+    else if(a==='start'){e.preventDefault();start()}
+    else if(a==='no'){setSt('no');render()}
+    else if(a==='show'){e.preventDefault();showMe(+b.dataset.g,+b.dataset.k)}
+    else if(a==='grp'){const g=b.dataset.g;openG[g]=!openG[g];render()}}
+  function card(){if(st()!=='offer')return'';
+    return `<div class="tr-card"><b>New: a quick tour of ${esc(C.label)}</b><p>See the main features in about a minute. The full guide is always in ${esc(C.guideWhere||'Settings')}.</p>
+      <div class="tr-row2"><button type="button" data-tr="start"${B()}>Start tour</button><button type="button" data-tr="no"${B()}>No thanks</button></div></div>`}
+  function panel(){return `<p class="tr-p">Every feature, explained. Tap <b>Show me</b> to jump to it.</p>
+    <div class="tr-row2"><button type="button" data-tr="start"${B()}>Take the tour</button></div>
+    ${C.guide.map((g,gi)=>`<div class="tr-g"><button type="button" class="tr-gh" data-tr="grp" data-g="${gi}" aria-expanded="${!!openG[gi]}">${esc(g.h)}<span>${openG[gi]?'−':'+'}</span></button>
+      ${openG[gi]?`<div class="tr-gb">${g.items.map((it,k)=>`<div class="tr-it"><p class="tr-it-t">${esc(it.t)}</p><p class="tr-it-x">${esc(it.x)}</p>${it.sel?`<button type="button" class="tr-show" data-tr="show" data-g="${gi}" data-k="${k}">Show me</button>`:''}</div>`).join('')}</div>`:''}</div>`).join('')}`}
+  function render(){if(!C)return;document.querySelectorAll('[data-tour-card]').forEach(el=>{el.innerHTML=card()});
+    const p=C.mount&&document.getElementById(C.mount);if(p)p.innerHTML=panel()}
+  function auto(){let n=0;const t=setInterval(()=>{if(++n>600||st()!=='new'){clearInterval(t);return}
+      let ok=false;try{ok=C.canStart()}catch(e){}if(ok&&!run){clearInterval(t);setSt('done');start()}},1000)}
+  function init(cfg){C=Object.assign({btn:'',tabSel:'button[data-tab="%"]',steps:[],guide:[],mount:'tourPanel',used:()=>true,canStart:()=>true},cfg);
+    if(st()===undefined){let used=false;try{used=!!C.used()}catch(e){}setSt(used?'offer':'new')}
+    document.addEventListener('click',click);render();if(st()==='new')setTimeout(auto,1500)}
+  if(!document.getElementById('tr-style')){const s=document.createElement('style');s.id='tr-style';s.textContent=
+    `.tr-ov{position:fixed;inset:0;z-index:9997;background:transparent}
+    .tr-hole{position:fixed;z-index:9998;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);outline:3px solid #fff;outline-offset:0;pointer-events:none;transition:all .2s}
+    .tr-bub{position:fixed;z-index:9999;background:#fff;color:#1b2328;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:15px/1.45 system-ui,-apple-system,sans-serif;text-align:left}
+    .tr-bub p{margin:0}.tr-n{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6770}.tr-t{font-weight:700;font-size:17px;margin:2px 0 4px!important}.tr-m{margin-top:6px!important;font-style:italic;color:#5b6770}
+    .tr-row{display:flex;gap:8px;align-items:center;margin-top:12px}.tr-bub button{font:inherit;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid #c9d1d6;background:#fff;color:#1b2328;min-height:40px}
+    .tr-bub .tr-go{background:#1b2328;color:#fff;border-color:#1b2328;font-weight:600}.tr-bub .tr-sk{margin-left:auto;border:0;background:none;color:#5b6770;padding:8px 4px}.tr-bub .tr-sk:empty{display:none}
+    .tr-card{border:1px solid var(--line,#8884);border-left:4px solid var(--copper,var(--accent,var(--aqua,currentColor)));border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--surface,var(--card,transparent))}
+    .tr-card p,.tr-p{margin:6px 0 10px;color:var(--muted,var(--mute,inherit));font-size:14px;line-height:1.45}.tr-row2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+    .tr-g{border-top:1px solid var(--line,#8884)}.tr-g:first-of-type{margin-top:10px}
+    .tr-gh{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:12px 2px;font-weight:700;cursor:pointer;font-size:15px}.tr-gh span{font-weight:400;opacity:.7}
+    .tr-gb{padding:0 2px 8px}.tr-it{padding:8px 0;border-top:1px dashed var(--line,#8884)}.tr-it:first-child{border-top:0;padding-top:0}
+    .tr-it-t{margin:0;font-weight:600;font-size:14px}.tr-it-x{margin:2px 0 6px;font-size:14px;line-height:1.45;color:var(--muted,var(--mute,inherit))}
+    .tr-show{all:unset;cursor:pointer;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}`;
+    (document.head||document.documentElement).appendChild(s)}
+  return{init,start,render,state:st,_steps:()=>C&&C.steps,_guide:()=>C&&C.guide};
+})();
+/* ==== end IronTour ==== */
+// Tour and How it works guide: when a feature is added or moved, update its tour stop or guide topic here
+IronTour.init({app:'iron-canteen',label:"Iron Canteen",tabSel:"button[data-tab=\"%\"]",guideWhere:"Settings",mount:'tourPanel',used:()=>localStorage.getItem('ironcanteen')!==null,canStart:()=>true,
+
+"steps": [
+{
+"tab": "today",
+"sel": ".hero",
+"t": "Your canteen",
+"x": "It fills as you drink. The number shows how much you've had against today's goal."
+},
+{
+"tab": "today",
+"sel": "#addFull",
+"t": "Log water",
+"x": "Tap Full bottle or Half each time you finish one. For any other amount, type it in below. Undo last takes back a mistake."
+},
+{
+"tab": "today",
+"sel": ".mode",
+"t": "Training or rest day",
+"x": "Each kind of day has its own goal. Tap to switch today."
+},
+{
+"tab": "today",
+"sel": "#wkCard",
+"t": "Today's workout",
+"x": "When you finish training, log it here and today's goal adds the sweat from that session."
+},
+{
+"tab": "today",
+"sel": "#chips",
+"t": "Other drinks",
+"x": "Coffee, tea, milk and more count too. Each is credited by how well it hydrates, and caffeine is tracked."
+},
+{
+"tab": "today",
+"sel": "#sched",
+"t": "Today's pace",
+"x": "Check-in times through the day keep you on track, so you're not catching up at night."
+},
+{
+"tab": "log",
+"sel": "#log",
+"t": "Your log",
+"x": "Every drink today. Tap a time to change it, or Remove a mistake."
+},
+{
+"tab": "log",
+"sel": "#missBox",
+"t": "Forgot one?",
+"x": "Add a drink to any earlier day, and your streak and awards catch up."
+},
+{
+"tab": "awards",
+"sel": "#badges",
+"t": "Streaks and badges",
+"x": "Hit your goal to build a streak and earn badges along the way."
+},
+{
+"tab": "set",
+"sel": "#calcBox",
+"t": "Is your goal right?",
+"x": "The goal calculator works out your daily goals from your body, climate and training. The sweat-rate test makes them yours."
+},
+{
+"tab": "set",
+"sel": "#tourBox",
+"t": "The full guide lives here",
+"x": "Everything the app can do, explained, each with a Show me button. It's in Settings. You can take this tour again from here anytime."
+}
+],
+"guide": [
+{
+"h": "Logging what you drink",
+"items": [
+{
+"t": "Full bottle and Half",
+"x": "One tap logs your bottle. Pick a different bottle above the buttons when you have more than one.",
+"tab": "today",
+"sel": "#addFull",
+"open": true
+},
+{
+"t": "Other amounts",
+"x": "Type any amount in ounces and tap Add water.",
+"tab": "today",
+"sel": "#cOz",
+"open": true
+},
+{
+"t": "Undo last",
+"x": "Takes back the drink you just added.",
+"tab": "today",
+"sel": "#undo",
+"open": true
+},
+{
+"t": "Other drinks",
+"x": "Pick a drink, change the size if you need to, and add it. It's credited by how well it hydrates, and caffeine is counted.",
+"tab": "today",
+"sel": "#chips",
+"open": true
+},
+{
+"t": "How drinks are counted",
+"x": "Why coffee and tea count as water, milk counts a little more, and energy drinks a little less.",
+"tab": "set",
+"sel": "#drinkNotes",
+"open": true
+},
+{
+"t": "Your bottles",
+"x": "Add the bottles you use, name them and pick a default.",
+"tab": "set",
+"sel": "#sBottles",
+"open": true
+}
+]
+},
+{
+"h": "Your day",
+"items": [
+{
+"t": "The canteen and your goal",
+"x": "Fills as you drink. Under it: how much you've had, bottles to go and how you're doing on pace.",
+"tab": "today",
+"sel": ".hero",
+"open": true
+},
+{
+"t": "Training and rest days",
+"x": "Each has its own goal. Tap to switch today; your usual training days are set in Settings.",
+"tab": "today",
+"sel": ".mode",
+"open": true
+},
+{
+"t": "Today's workout",
+"x": "Log a session when you finish. Today becomes a training day and the goal adds that session's sweat, using your sweat-test rate if you have one.",
+"tab": "today",
+"sel": "#wkCard",
+"open": true
+},
+{
+"t": "Today's pace",
+"x": "Your check-in times with how much you should have had by each one.",
+"tab": "today",
+"sel": "#sched",
+"open": true
+},
+{
+"t": "Caffeine",
+"x": "Shows today's caffeine from your drinks once you've had some, against a suggested daily max.",
+"tab": "today",
+"sel": "#caf",
+"open": true
+}
+]
+},
+{
+"h": "Fixing your log",
+"items": [
+{
+"t": "Change a drink's time",
+"x": "Logged it late? Tap the time beside any drink and set when you actually had it.",
+"tab": "log",
+"sel": "#log",
+"open": true
+},
+{
+"t": "Remove a drink",
+"x": "Tap Remove beside it. On past days it asks you to tap twice.",
+"tab": "log",
+"sel": "#log",
+"open": true
+},
+{
+"t": "Forgot to log a drink?",
+"x": "Add a drink to today or any earlier day. Streaks and awards update to match.",
+"tab": "log",
+"sel": "#missBox",
+"open": true
+},
+{
+"t": "Past days",
+"x": "Open any day to see and fix its drinks and workouts.",
+"tab": "log",
+"sel": "#days",
+"open": true
+}
+]
+},
+{
+"h": "Progress and awards",
+"items": [
+{
+"t": "Last 7 days",
+"x": "Your week at a glance, with your streak, average and days you hit your goal.",
+"tab": "log",
+"sel": "#week",
+"open": true
+},
+{
+"t": "Streaks",
+"x": "A day counts when you reach that day's goal. Today doesn't break a streak until it's over.",
+"tab": "awards",
+"sel": "#aStreak",
+"open": true
+},
+{
+"t": "Badges",
+"x": "Earned for streaks, totals and trying new things. Once earned, they're yours to keep.",
+"tab": "awards",
+"sel": "#badges",
+"open": true
+}
+]
+},
+{
+"h": "Getting your goal right",
+"items": [
+{
+"t": "Is my goal right?",
+"x": "Simple checks, like the color of your urine and how you feel, to tell whether your goal fits.",
+"tab": "set",
+"sel": "#guideBox",
+"open": true
+},
+{
+"t": "Goal calculator",
+"x": "Works out goals from your body, climate, altitude and the training you do each week. Tap Use these goals to apply them.",
+"tab": "set",
+"sel": "#calcBox",
+"open": true
+},
+{
+"t": "Sweat-rate test",
+"x": "Weigh in, train, weigh out. Your measured sweat rate replaces the calculator's estimate.",
+"tab": "set",
+"sel": "#sweatBox",
+"open": true
+},
+{
+"t": "Set goals by hand",
+"x": "Type your own training-day and rest-day goals.",
+"tab": "set",
+"sel": "#sGoalT",
+"open": true
+}
+]
+},
+{
+"h": "Settings and your data",
+"items": [
+{
+"t": "Training days",
+"x": "Which weekdays start as training days.",
+"tab": "set",
+"sel": "#sDays",
+"open": true
+},
+{
+"t": "Check-in times",
+"x": "The times used for Today's pace.",
+"tab": "set",
+"sel": "#sTimes",
+"open": true
+},
+{
+"t": "Theme",
+"x": "Light, dark or match your phone.",
+"tab": "set",
+"sel": "#sTheme",
+"open": true
+},
+{
+"t": "Back up your data",
+"x": "Your log lives on this phone. Save a copy to Files or iCloud Drive, or roll back to an automatic copy.",
+"tab": "set",
+"sel": "#ibPanel",
+"open": true
+},
+{
+"t": "Add to your home screen",
+"x": "Install it like an app so it opens full screen and works offline.",
+"tab": "set",
+"sel": "#homeBox",
+"open": true
+},
+{
+"t": "What's new",
+"x": "Every update, newest first.",
+"tab": "set",
+"sel": "#newsPanel",
+"open": true
+},
+{
+"t": "Send feedback",
+"x": "Share an idea or tell the developer when something's wrong.",
+"tab": "set",
+"sel": "#fbPanel",
+"open": true
+}
+]
+}
+]
+});
 </script>
 <script>
 {
