@@ -1,23 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26323a"/><stop offset="1" stop-color="#151c21"/></linearGradient>
-    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9eef1"/><stop offset=".45" stop-color="#a9b6bf"/><stop offset="1" stop-color="#6c7a84"/></linearGradient>
-    <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0f5"/><stop offset="1" stop-color="#1784b8"/></linearGradient>
-    <clipPath id="body"><circle cx="256" cy="300" r="138"/></clipPath>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <path d="M120 250 C 90 150, 140 80, 200 70" fill="none" stroke="#8a6a46" stroke-width="18" stroke-linecap="round"/>
-  <path d="M392 250 C 422 150, 372 80, 312 70" fill="none" stroke="#8a6a46" stroke-width="18" stroke-linecap="round"/>
-  <rect x="222" y="110" width="68" height="62" rx="10" fill="url(#steel)"/>
-  <rect x="210" y="78" width="92" height="44" rx="12" fill="#c9d3d9" stroke="#56636c" stroke-width="6"/>
-  <line x1="226" y1="92" x2="226" y2="110" stroke="#56636c" stroke-width="5"/><line x1="246" y1="92" x2="246" y2="110" stroke="#56636c" stroke-width="5"/><line x1="266" y1="92" x2="266" y2="110" stroke="#56636c" stroke-width="5"/><line x1="286" y1="92" x2="286" y2="110" stroke="#56636c" stroke-width="5"/>
-  <circle cx="256" cy="300" r="150" fill="#56636c"/>
-  <circle cx="256" cy="300" r="138" fill="url(#steel)"/>
-  <g clip-path="url(#body)">
-    <path d="M100 300 Q 178 280 256 300 T 412 300 V 460 H 100 Z" fill="url(#wat)"/>
-    <path d="M100 300 Q 178 280 256 300 T 412 300" fill="none" stroke="#bdeeff" stroke-width="6"/>
-  </g>
-  <circle cx="256" cy="300" r="138" fill="none" stroke="#3d4850" stroke-width="10"/>
-  <circle cx="256" cy="300" r="112" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray="2 22" stroke-linecap="round"/>
-  <path d="M170 230 A 110 110 0 0 1 230 182" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="12" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9eef1"/><stop offset=".45" stop-color="#a9b6bf"/><stop offset="1" stop-color="#6c7a84"/></linearGradient>
+<linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0f5"/><stop offset="1" stop-color="#1784b8"/></linearGradient>
+<linearGradient id="cu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EE9F6E"/><stop offset="1" stop-color="#A9461A"/></linearGradient>
+<linearGradient id="lea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87a4e"/><stop offset="1" stop-color="#5e4329"/></linearGradient>
+<clipPath id="body"><circle cx="256" cy="300" r="138"/></clipPath>
+</defs>
+<circle cx="256" cy="256" r="248" fill="#C2571A"/>
+<circle cx="256" cy="256" r="228" fill="#1B2328"/>
+<circle cx="256" cy="256" r="216" fill="none" stroke="#C2571A" stroke-width="5" stroke-dasharray="8 10"/>
+<circle cx="88" cy="256" r="8" fill="#C2571A"/>
+<circle cx="424" cy="256" r="8" fill="#C2571A"/>
+<g transform="translate(256 262) scale(0.56) translate(-256 -262)"><path d="M120 250 C 90 150, 140 80, 200 70" fill="none" stroke="url(#lea)" stroke-width="18" stroke-linecap="round"/><path d="M392 250 C 422 150, 372 80, 312 70" fill="none" stroke="url(#lea)" stroke-width="18" stroke-linecap="round"/>
+<rect x="222" y="110" width="68" height="62" rx="10" fill="url(#steel)" stroke="#1B2328" stroke-width="6"/>
+<rect x="210" y="78" width="92" height="44" rx="12" fill="url(#cu)" stroke="#1B2328" stroke-width="6"/>
+<line x1="230" y1="90" x2="230" y2="110" stroke="#56636c" stroke-width="5"/><line x1="250" y1="90" x2="250" y2="110" stroke="#56636c" stroke-width="5"/><line x1="270" y1="90" x2="270" y2="110" stroke="#56636c" stroke-width="5"/><line x1="290" y1="90" x2="290" y2="110" stroke="#56636c" stroke-width="5"/>
+<circle cx="256" cy="300" r="152" fill="#1B2328"/>
+<circle cx="256" cy="300" r="144" fill="#56636c"/>
+<circle cx="256" cy="300" r="134" fill="url(#steel)"/>
+<g clip-path="url(#body)">
+<path d="M100 310 Q 178 290 256 310 T 412 310 V 460 H 100 Z" fill="url(#wat)"/>
+<path d="M100 310 Q 178 290 256 310 T 412 310" fill="none" stroke="#bdeeff" stroke-width="6"/>
+</g>
+<circle cx="256" cy="300" r="112" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="4" stroke-dasharray="2 22" stroke-linecap="round"/>
+<path d="M170 230 A 110 110 0 0 1 230 182" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="12" stroke-linecap="round"/></g>
+<text x="85.9" y="230.8" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(-81.6 85.9 230.8)">I</text>
+<text x="95.0" y="195.5" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(-69.4 95.0 195.5)">R</text>
+<text x="118.2" y="153.1" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(-53.2 118.2 153.1)">O</text>
+<text x="153.6" y="117.8" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(-36.5 153.6 117.8)">N</text>
+<text x="219.3" y="88.0" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(-12.3 219.3 88.0)">C</text>
+<text x="264.7" y="84.2" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(2.9 264.7 84.2)">A</text>
+<text x="312.0" y="93.4" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(19.0 312.0 93.4)">N</text>
+<text x="352.9" y="113.9" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(34.3 352.9 113.9)">T</text>
+<text x="384.5" y="141.7" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(48.3 384.5 141.7)">E</text>
+<text x="408.4" y="176.3" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(62.4 408.4 176.3)">E</text>
+<text x="424.1" y="219.4" font-family="DejaVu Sans" font-weight="bold" font-size="50" fill="#ECEFEE" text-anchor="middle" dominant-baseline="central" transform="rotate(77.7 424.1 219.4)">N</text>
+<text x="74.1" y="294.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(77.9 74.1 294.9)">H</text>
+<text x="81.9" y="321.4" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(69.4 81.9 321.4)">Y</text>
+<text x="93.4" y="346.3" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(60.9 93.4 346.3)">D</text>
+<text x="108.9" y="369.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(52.3 108.9 369.9)">R</text>
+<text x="127.2" y="390.2" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(43.8 127.2 390.2)">A</text>
+<text x="147.2" y="406.8" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(35.8 147.2 406.8)">T</text>
+<text x="168.1" y="419.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(28.2 168.1 419.9)">E</text>
+<text x="200.1" y="433.4" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(17.5 200.1 433.4)">·</text>
+<text x="234.0" y="440.7" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(6.8 234.0 440.7)">T</text>
+<text x="260.0" y="442.0" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-1.2 260.0 442.0)">R</text>
+<text x="287.2" y="439.4" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-9.7 287.2 439.4)">A</text>
+<text x="313.2" y="433.0" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-17.9 313.2 433.0)">C</text>
+<text x="338.1" y="422.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-26.2 338.1 422.9)">K</text>
+<text x="368.8" y="403.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-37.3 368.8 403.9)">·</text>
+<text x="394.3" y="380.4" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-48.0 394.3 380.4)">T</text>
+<text x="410.3" y="359.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-56.0 410.3 359.9)">R</text>
+<text x="423.8" y="336.2" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-64.5 423.8 336.2)">A</text>
+<text x="431.9" y="316.4" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-71.0 431.9 316.4)">I</text>
+<text x="437.9" y="294.9" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#EE9F6E" text-anchor="middle" dominant-baseline="central" transform="rotate(-77.9 437.9 294.9)">N</text>
 </svg>

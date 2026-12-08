@@ -6,7 +6,7 @@ https://eljorge788.github.io/Iron-canteen/ (repo name has a capital I; Pages pat
 ## Layout
 - `index.html`: the whole app (markup, CSS and JS in one file, no build step). Four views (`#v-today`, `#v-log`, `#v-awards`, `#v-set`) switched by the bottom tab bar (`showTab()`); only one is visible at a time. Today: canteen, add water, bottle picker, other drinks, pace. Log: today's entries, last 7 days, past days list (`drawDays()`). Awards: streaks and badges. Settings: Is my goal right? guide, goal calculator, settings, backup, install help, drink notes.
 - `sw.js`: service worker. Network-first for the page so updates reach phones on next open. Bump `CACHE` when changing icons or the manifest.
-- `manifest.webmanifest` and `icons/`: home-screen install. `icons/badge.svg` is the master logo (steel canteen, leather strap, aqua water); PNGs are exported from it with rsvg-convert (maskable = the badge scaled to 80% on the same ground).
+- `manifest.webmanifest` and `icons/`: home-screen install. `icons/badge.svg` is the master logo, a round patch badge matching Arc & Iron and Iron Soul (copper ring, "IRON CANTEEN" on top, "HYDRATE · TRACK · TRAIN" below, steel canteen with copper cap, leather strap, aqua water); the PNGs have the lettering baked in; PNGs are exported from it with rsvg-convert (icon-192/512 transparent; maskable = badge at 80% and apple-touch = badge at 92% on #1B2328).
 
 ## Data
 Everything lives in localStorage under `ironcanteen`: `{v:1, days:{"YYYY-MM-DD":{mode:'train'|'rest', goal, entries:[{oz, ts, drink?, raw?, caf?}]}}, set:{bottles:[{id,name,oz}], defB, curB, bottle, goalT, goalR, dayGoal?:[7 oz-or-null, 0=Sun], train:[weekday numbers, 0=Sun], times:["HH:MM"...], theme, profile?}}`.
