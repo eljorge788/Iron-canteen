@@ -427,6 +427,10 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
       <div class="setb">
         <p class="note" style="margin-top:0"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full screen with the canteen icon and works offline.</p>
         <p class="note"><b>Android:</b> open the Chrome menu (⋮) and tap <b>Add to Home screen</b> or <b>Install app</b>.</p>
+        <p class="ib-h" style="margin-top:14px">Arc &amp; Iron link check</p>
+        <p class="note">Checks whether this copy of Iron Canteen can see your Arc &amp; Iron workout log on this phone. It only reads and changes nothing.</p>
+        <div class="row"><button type="button" id="aiCheck">Run the check</button></div>
+        <p class="msg" id="aiMsg" aria-live="polite"></p>
       </div>
     </details>
     <details class="set">
@@ -1134,6 +1138,15 @@ $('bkFile').addEventListener('change',async e=>{
     fixBottles();save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
   catch(err){m.textContent='That file is not an Iron Canteen backup.'}
   e.target.value=''});
+
+/* ---------- Arc & Iron link check (read only) ----------
+   Both apps are on eljorge788.github.io, so a browser may let this page read Arc & Iron's localStorage
+   (ironflow-logs, an array of workouts). Installed iPhone web apps may each get their own storage; this tells us which. */
+$('aiCheck').addEventListener('click',()=>{const m=$('aiMsg'),where=(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'the home-screen app':'the browser';
+  let logs=null,keys=0;try{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))keys++;logs=JSON.parse(localStorage.getItem('ironflow-logs')||'null')}catch(e){}
+  if(Array.isArray(logs)&&logs.length){const last=logs[logs.length-1],dt=last&&(last.date||last.ts||last.at);
+    m.textContent=`Yes: from ${where}, Iron Canteen can see your Arc & Iron log (${logs.length} workouts${dt&&!isNaN(new Date(dt))?`, latest ${new Date(dt).toLocaleDateString([],{month:'short',day:'numeric'})}`:''}).`}
+  else m.textContent=keys?`Partly: from ${where}, Iron Canteen sees Arc & Iron settings but no logged workouts.`:`No: from ${where}, Iron Canteen can't see any Arc & Iron data.`});
 
 /* ---------- start ---------- */
 fixBottles();applyTheme();fillSettings();marks();showDrink();initCalc();render();save();
