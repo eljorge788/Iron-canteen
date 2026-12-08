@@ -4,6 +4,7 @@ A simple water and drink tracker for people who train.
 
 - One tap to log a bottle (set your own bottle size)
 - Separate goals for training days and rest days
+- Log a workout when you finish and today's goal adds that session's sweat
 - Pace check-ins through the day, so you know if you're behind
 - Other drinks (energy drinks, soda, coffee, sparkling water and more) counted by how well they hydrate, with a caffeine total
 - Seven-day history, streak and average

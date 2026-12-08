@@ -27,6 +27,7 @@
   --top:light-dark(#1B2328,#1B2328);--aqua:#3ec3ef;--aqua2:light-dark(#9fdcf2,#2d6f8a);--coral:#ff6f50;--ok:#22a96f;--steel:#a9b6bf}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num{font-family:Oswald,Impact,system-ui,sans-serif;letter-spacing:.01em}
@@ -248,6 +249,25 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
   </section>
 
   <section class="band">
+    <div class="card" id="wkCard">
+      <h2>Today's workout</h2>
+      <ul class="log" id="wkList"></ul>
+      <p class="note" id="wkNote" style="margin-top:0">When you finish training, log it here. Today becomes a training day and your goal adds the sweat from that session.</p>
+      <div class="row" id="wkOpenRow"><button type="button" id="wkOpen">+ Log a workout</button></div>
+      <form id="wkForm" hidden>
+        <div class="swf">
+          <label class="full">Activity<select id="wkAct"></select></label>
+          <label>Minutes<input id="wkMin" type="number" inputmode="numeric" min="5" max="600"></label>
+          <label>How hard<select id="wkInt"></select></label>
+          <label class="full">Conditions<select id="wkCond"></select></label>
+        </div>
+        <p class="note" id="wkPrev" aria-live="polite"></p>
+        <div class="row"><button type="submit" class="go">Add workout</button><button type="button" id="wkCancel">Cancel</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="band">
     <div class="card">
       <h2>Other drinks</h2>
       <div class="chips" id="chips" role="group" aria-label="Drink type"></div>
@@ -427,10 +447,6 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
       <div class="setb">
         <p class="note" style="margin-top:0"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full screen with the canteen icon and works offline.</p>
         <p class="note"><b>Android:</b> open the Chrome menu (⋮) and tap <b>Add to Home screen</b> or <b>Install app</b>.</p>
-        <p class="ib-h" style="margin-top:14px">Arc &amp; Iron link check</p>
-        <p class="note">Checks whether this copy of Iron Canteen can see your Arc &amp; Iron workout log on this phone. It only reads and changes nothing.</p>
-        <div class="row"><button type="button" id="aiCheck">Run the check</button></div>
-        <p class="msg" id="aiMsg" aria-live="polite"></p>
       </div>
     </details>
     <details class="set">
@@ -605,8 +621,13 @@ const goalFor=(mode,wd)=>mode==='rest'?S.set.goalR:((Array.isArray(S.set.dayGoal
 const dayOf=k=>{if(!S.days[k]){const wd=wdOf(k),mode=S.set.train.includes(wd)?'train':'rest';return{mode,goal:goalFor(mode,wd),entries:[]}}return S.days[k]};
 const today=()=>{const k=key(new Date());if(!S.days[k])S.days[k]=dayOf(k);return S.days[k]};
 const goalOf=d=>Number(d.goal)||(d.mode==='rest'?S.set.goalR:S.set.goalT);
-const setMode=mode=>{const k=key(new Date()),d=today();d.mode=mode;d.goal=goalFor(mode,wdOf(k));save();render()};
-const refreshToday=()=>{const k=key(new Date()),d=today();d.goal=goalFor(d.mode,wdOf(k))};
+// a day with logged workouts is a training day whose goal is the rest goal plus each session's sweat (wkGoal)
+const hasWork=d=>Array.isArray(d.work)&&d.work.length>0;
+const wkGoal=d=>Math.round((Number(d.base)||S.set.goalR)+d.work.reduce((a,w)=>a+(Number(w.oz)||0),0));
+const setMode=mode=>{const k=key(new Date()),d=today();
+  if(hasWork(d)){if(mode==='rest')toast('You logged a workout today. Remove it to make this a rest day.',false);return}
+  d.mode=mode;d.goal=goalFor(mode,wdOf(k));save();render()};
+const refreshToday=()=>{const k=key(new Date()),d=today();if(hasWork(d)){d.base=S.set.goalR;d.goal=wkGoal(d)}else d.goal=goalFor(d.mode,wdOf(k))};
 // older saves: give every stored day the goal it was shown with
 Object.values(S.days).forEach(d=>{if(d&&!Number(d.goal))d.goal=d.mode==='rest'?S.set.goalR:S.set.goalT});
 const total=d=>d.entries.reduce((a,e)=>a+(Number(e.oz)||0),0);
@@ -659,7 +680,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-er]'
   if(k!==key(new Date())&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove'}},3000);return}
   d.entries.splice(+b.dataset.ei,1);entsChanged(k)});
 // don't redraw under a field the user is typing in
-const busy=()=>{const a=document.activeElement;return !!a&&/^(INPUT|SELECT)$/.test(a.tagName)&&!!a.closest('#log,#days,#missF,#swB')};
+const busy=()=>{const a=document.activeElement;return !!a&&/^(INPUT|SELECT)$/.test(a.tagName)&&!!a.closest('#log,#days,#missF,#swB,#wkForm')};
 
 /* ---------- render ---------- */
 function marks(){const n=Math.max(1,Math.round(S.set.goalT/S.set.bottle));let g='';for(let i=1;i<n;i++){const y=188-(i/n)*140,ex=85+Math.sqrt(Math.max(0,70*70-(y-118)**2));g+=`<line x1="${ex-18}" x2="${ex-5}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>`}$('marks').innerHTML=g}
@@ -671,7 +692,7 @@ function render(){
   $('bottles').textContent=`${r1(t/B)} of ${nb} bottles (${B} oz)`;
   const frac=Math.min(t/g,1);$('water').style.transform=`translateY(${140-frac*140}px)`;
   $('mTrain').setAttribute('aria-pressed',d.mode!=='rest');$('mRest').setAttribute('aria-pressed',d.mode==='rest');
-  {const wd=now.getDay();$('mTrain').textContent=`Training · ${goalFor('train',wd)} oz`;$('mRest').textContent=`Rest · ${goalFor('rest',wd)} oz`}
+  {const wd=now.getDay();$('mTrain').textContent=`Training · ${hasWork(d)?g:goalFor('train',wd)} oz`;$('mRest').textContent=`Rest · ${goalFor('rest',wd)} oz`}
   {const c=curB(),many=S.set.bottles.length>1;
    $('bPick').hidden=!many;
    if(many)$('bPick').innerHTML=S.set.bottles.map(b=>`<button type="button" data-b="${esc(b.id)}" aria-pressed="${b.id===c.id}">${esc(b.name)}<small>${b.oz} oz${b.id===S.set.defB?' · default':''}</small></button>`).join('');
@@ -699,7 +720,7 @@ function render(){
   // log
   const tk=key(now),L=d.entries.map((e,i)=>({e,i})).sort((a,b)=>b.e.ts-a.e.ts);
   $('log').innerHTML=L.length?L.map(({e,i})=>entLi(tk,e,i)).join(''):'<li><p class="empty">Nothing logged yet today. Tap a button above when you finish a drink.</p></li>';
-  swCard();
+  swCard();drawWork();
 
   // history
   const days=[];for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=key(dt),dd=S.days[k];const v=dd?total(dd):0,gg=goalOf(dd||dayOf(k));days.push({dt,v,gg,i})}
@@ -982,6 +1003,44 @@ $('swB').addEventListener('click',e=>{const m=t=>{$('swMsg').textContent=t};
   const rm=t.dataset.swrm;if(rm){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap to confirm';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Remove'}},3000);return}
     S.set.sweat=swTests().filter(x=>String(x.ts)!==rm);if(swLast===+rm)swLast=null;save();drawSweat();drawCalc()}});
 
+/* ---------- today's workout ----------
+   d.work [{ts, act, int, cond, min, oz, m (1 = from a sweat test)}]; d.base = the rest goal when the first one was logged.
+   Logging one makes today a training day with goal = base + each session's sweat. Removing the last one puts the day
+   back to its normal goal for its mode. */
+function sessionOz(act,int,cond,min){
+  const m=swMeasured(act,cond,int),p=P(),w=parseFloat(p.wt),kg=w>0?(p.units==='metric'?w:w*.45359):75,A=AMAP[act]||AMAP.other;
+  const L=m?m.r:Math.min(2,A.r*(INT[int]||INT.mod).f*(COND[cond]||COND.in).f*Math.min(1.5,Math.max(.75,kg/75)));
+  return{oz:Math.round(L*min/60*OZ),m:!!m}}
+function drawWork(){
+  const d=today(),W=hasWork(d)?d.work:[],k=key(new Date());
+  $('wkList').innerHTML=W.map((w,i)=>`<li><span><b>${esc((AMAP[w.act]||AMAP.other).name)} · ${w.min} min</b> <span class="m">· ${(INT[w.int]||INT.mod).n.toLowerCase()}, ${(COND[w.cond]||COND.in).n.toLowerCase()} · +${w.oz} oz${w.m?', your sweat test':''}</span></span><button type="button" data-wr="${i}" aria-label="Remove this workout">Remove</button></li>`).join('');
+  $('wkNote').textContent=W.length?`Today's goal: ${Math.round(Number(d.base)||S.set.goalR)} oz rest-day base + ${W.reduce((a,w)=>a+w.oz,0)} oz of sweat = ${goalOf(d)} oz.`:'When you finish training, log it here. Today becomes a training day and your goal adds the sweat from that session.';
+  $('wkOpen').textContent=W.length?'+ Log another workout':'+ Log a workout'}
+function wkDefaults(){
+  const wd=new Date().getDay(),acts=P().acts.filter(a=>AMAP[a.type]),plan=acts.find(a=>(a.days||[]).includes(wd)),last=S.set.lastWork;
+  const src=plan||last||acts[0]||{type:'bells',int:'mod',cond:'in',min:30};
+  return{act:src.type||src.act||'bells',int:src.int||'mod',cond:src.cond||'in',min:Number(src.min)||30}}
+function wkPrev(){const min=parseFloat($('wkMin').value);
+  if(!(min>=5&&min<=600)){$('wkPrev').textContent='Enter minutes, 5 to 600.';return}
+  const r=sessionOz($('wkAct').value,$('wkInt').value,$('wkCond').value,min);
+  $('wkPrev').textContent=`Adds about ${r.oz} oz to today's goal${r.m?', from your sweat test':', estimated. A sweat test for this activity makes it yours'}.`}
+$('wkOpen').addEventListener('click',()=>{const v=wkDefaults();
+  $('wkAct').innerHTML=swActOpts(v.act);$('wkInt').innerHTML=swOpts(INT,v.int);$('wkCond').innerHTML=swOpts(COND,v.cond);$('wkMin').value=v.min;
+  $('wkForm').hidden=false;$('wkOpenRow').hidden=true;wkPrev()});
+const wkClose=()=>{$('wkForm').hidden=true;$('wkOpenRow').hidden=false};
+$('wkCancel').addEventListener('click',wkClose);
+$('wkForm').addEventListener('input',wkPrev);$('wkForm').addEventListener('change',wkPrev);
+$('wkForm').addEventListener('submit',e=>{e.preventDefault();const min=Math.round(parseFloat($('wkMin').value));if(!(min>=5&&min<=600)){wkPrev();return}
+  const act=$('wkAct').value,int=$('wkInt').value,cond=$('wkCond').value,r=sessionOz(act,int,cond,min),d=today();
+  if(!hasWork(d)){d.work=[];d.base=S.set.goalR}
+  d.work.push({ts:Date.now(),act,int,cond,min,oz:r.oz,m:r.m?1:0});d.mode='train';d.goal=wkGoal(d);
+  S.set.lastWork={act,int,cond,min};wkClose();save();render();toast(`Workout logged. Today's goal is now ${d.goal} oz.`,false)});
+$('wkList').addEventListener('click',e=>{const b=e.target.closest('button[data-wr]');if(!b)return;const d=today(),k=key(new Date());
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove'}},3000);return}
+  d.work.splice(+b.dataset.wr,1);
+  if(d.work.length)d.goal=wkGoal(d);else{delete d.work;delete d.base;d.mode=S.set.train.includes(wdOf(k))?'train':'rest';d.goal=goalFor(d.mode,wdOf(k))}
+  save();render()});
+
 /* ---------- tabs ---------- */
 let tab='today';
 function showTab(t){tab=t;
@@ -998,7 +1057,7 @@ function drawDays(){
   const tk=key(new Date()),list=keys.filter(k=>k!==tk);
   $('days').innerHTML=list.length?list.slice(0,dayCount).map(k=>{const d=S.days[k],v=Math.round(total(d)),g=goalOf(d),[y,m,dd]=k.split('-').map(Number),dt=new Date(y,m-1,dd);
     const ents=d.entries.map((e,i)=>({e,i})).sort((a,b)=>a.e.ts-b.e.ts).map(({e,i})=>entLi(k,e,i)).join('');
-    return `<li><details data-dk="${k}"${openDays.has(k)?' open':''}><summary><span>${dt.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} <span class="m" style="color:var(--mute);font-size:14px">· ${d.mode==='rest'?'rest':'training'}</span></span><span><b>${v}</b> / ${g} oz</span>${v>=g?'<span class="tag ok">Goal</span>':'<span class="tag" style="color:var(--mute)">—</span>'}<span class="meter"><i style="width:${Math.min(100,v/g*100)}%"></i></span></summary><ul class="sub log">${ents}</ul></details></li>`}).join('')
+    return `<li><details data-dk="${k}"${openDays.has(k)?' open':''}><summary><span>${dt.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} <span class="m" style="color:var(--mute);font-size:14px">· ${d.mode==='rest'?'rest':'training'}</span></span><span><b>${v}</b> / ${g} oz</span>${v>=g?'<span class="tag ok">Goal</span>':'<span class="tag" style="color:var(--mute)">—</span>'}<span class="meter"><i style="width:${Math.min(100,v/g*100)}%"></i></span></summary><ul class="sub log">${hasWork(d)?d.work.map(w=>`<li><span class="m">Workout: ${esc((AMAP[w.act]||AMAP.other).name)}, ${w.min} min · +${w.oz} oz</span></li>`).join(''):''}${ents}</ul></details></li>`}).join('')
     :'<li><p class="empty" style="padding:8px 0">Your past days will show up here.</p></li>';
   $('moreDays').hidden=list.length<=dayCount;
 }
@@ -1130,7 +1189,11 @@ $('bkFile').addEventListener('change',async e=>{
       const seen=new Set();cur.entries.forEach(x=>{seen.add(x.ts+':'+x.oz);if(x.ts0!=null)seen.add(x.ts0+':'+x.oz)});
       d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(Number(x.ts0))ent.ts0=Number(x.ts0);if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}
         if(seen.has(ent.ts+':'+ent.oz)||(ent.ts0!=null&&seen.has(ent.ts0+':'+ent.oz)))return;cur.entries.push(ent);seen.add(ent.ts+':'+ent.oz)});
-      cur.entries.sort((a,b)=>a.ts-b.ts);S.days[k]=cur});
+      cur.entries.sort((a,b)=>a.ts-b.ts);
+      // workouts merge by ts; a day that gains one gets its workout goal
+      if(Array.isArray(d.work)&&d.work.length){const had=new Set((cur.work||[]).map(w=>w.ts)),add=d.work.filter(w=>w&&AMAP[w.act]&&Number(w.min)>0&&Number(w.oz)>=0&&!had.has(w.ts)).map(w=>({ts:Number(w.ts)||0,act:w.act,int:INT[w.int]?w.int:'mod',cond:COND[w.cond]?w.cond:'in',min:Math.round(Number(w.min)),oz:Math.round(Number(w.oz)),m:w.m?1:0}));
+        if(add.length){if(!Array.isArray(cur.work)){cur.work=[];cur.base=Number(cur.base)||Number(d.base)||S.set.goalR}cur.work=cur.work.concat(add).sort((a,b)=>a.ts-b.ts);cur.mode='train';cur.goal=wkGoal(cur)}}
+      S.days[k]=cur});
     if(j.data.set){const mine=swTests().slice(),on=S.set.sweatOn;S.set=Object.assign({},S.set,j.data.set);
       // sweat tests merge by start time; a test running here stays running
       const got=new Set(mine.map(t=>t.ts));S.set.sweat=mine.concat((Array.isArray(j.data.set.sweat)?j.data.set.sweat:[]).filter(t=>t&&AMAP[t.act]&&Number(t.min)>0&&Number(t.pre)>0&&Number(t.post)>0&&!got.has(t.ts)));
@@ -1138,15 +1201,6 @@ $('bkFile').addEventListener('change',async e=>{
     fixBottles();save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
   catch(err){m.textContent='That file is not an Iron Canteen backup.'}
   e.target.value=''});
-
-/* ---------- Arc & Iron link check (read only) ----------
-   Both apps are on eljorge788.github.io, so a browser may let this page read Arc & Iron's localStorage
-   (ironflow-logs, an array of workouts). Installed iPhone web apps may each get their own storage; this tells us which. */
-$('aiCheck').addEventListener('click',()=>{const m=$('aiMsg'),where=(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'the home-screen app':'the browser';
-  let logs=null,keys=0;try{for(let i=0;i<localStorage.length;i++)if(/^ironflow/.test(localStorage.key(i)))keys++;logs=JSON.parse(localStorage.getItem('ironflow-logs')||'null')}catch(e){}
-  if(Array.isArray(logs)&&logs.length){const last=logs[logs.length-1],dt=last&&(last.date||last.ts||last.at);
-    m.textContent=`Yes: from ${where}, Iron Canteen can see your Arc & Iron log (${logs.length} workouts${dt&&!isNaN(new Date(dt))?`, latest ${new Date(dt).toLocaleDateString([],{month:'short',day:'numeric'})}`:''}).`}
-  else m.textContent=keys?`Partly: from ${where}, Iron Canteen sees Arc & Iron settings but no logged workouts.`:`No: from ${where}, Iron Canteen can't see any Arc & Iron data.`});
 
 /* ---------- start ---------- */
 fixBottles();applyTheme();fillSettings();marks();showDrink();initCalc();render();save();
