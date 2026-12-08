@@ -137,6 +137,7 @@ details.set[open]>summary::after{content:"–"}
 footer{padding:22px max(5vw,16px) calc(env(safe-area-inset-bottom) + 30px);color:var(--mute);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(140%);background:#1B2328;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px;z-index:9;max-width:92vw}
 .toast.on{transform:translateX(-50%) translateY(0)}
+.toast button[hidden]{display:none}
 .toast button{min-height:36px;padding:4px 12px;background:transparent;color:var(--aqua);border:1px solid rgba(255,255,255,.25)}
 .view[hidden]{display:none}
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
@@ -174,6 +175,18 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
 .badge .pbar{width:100%;height:6px;border-radius:9px;background:color-mix(in srgb,var(--aqua) 14%,var(--card));overflow:hidden}
 .badge .pbar i{display:block;height:100%;background:var(--aqua)}
 .badge .pt{font-size:12px;color:var(--mute)}
+.log .ectl{display:flex;gap:6px;align-items:center;flex:none}
+.log input[type=time]{min-height:36px;padding:2px 8px;font-size:14px;width:auto;max-width:8.2em}
+.daylist .sub.log{color:var(--ink);font-size:15px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mgrid label,.swf label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+.mgrid input,.mgrid select,.swf input,.swf select{width:100%}
+.swf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.swf .full{grid-column:1/-1}
+.steps{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mute)}
+.steps li{margin:3px 0}
+.swcard{margin:18px max(5vw,16px) 0;border-color:color-mix(in srgb,var(--aqua) 50%,var(--line))}
+.swcard h2{font-size:18px;margin:0 0 4px}
 @media(max-width:600px){.hero{grid-template-columns:120px minmax(0,1fr);gap:16px}.canteen{width:120px;height:142px}}
 @media(prefers-reduced-motion:no-preference){#water{transition:transform .7s cubic-bezier(.3,.7,.3,1)}.toast{transition:transform .25s ease}}
 </style>
@@ -220,6 +233,7 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
 
 <main class="wrap">
   <div data-ib-card></div>
+  <div id="swCard"></div>
   <section class="band">
     <div class="bpick" id="bPick" role="group" aria-label="Which bottle" hidden></div>
     <div class="add">
@@ -263,7 +277,27 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
     <div class="card">
       <h2>Today</h2>
       <ul class="log" id="log"></ul>
+      <p class="note">Logged it late? Tap a time to change it.</p>
     </div>
+  </section>
+
+  <section class="band">
+    <details class="set" id="missBox" style="margin:0">
+      <summary>Forgot to log a drink?</summary>
+      <div class="setb">
+        <p class="note" style="margin-top:0">Add a drink to today or an earlier day. Your streak and awards update to match.</p>
+        <form id="missF" style="margin-top:10px">
+          <div class="mgrid">
+            <label>Day<input type="date" id="mDay" min="2020-01-01" required></label>
+            <label>Time<input type="time" id="mTime" required></label>
+            <label>What<select id="mWhat"></select></label>
+            <label>Amount (oz)<input type="number" id="mOz" inputmode="decimal" min="1" max="100" step="any" required></label>
+          </div>
+          <div class="row"><button type="submit" class="go">Add it</button></div>
+          <p class="msg" id="mMsg" aria-live="polite"></p>
+        </form>
+      </div>
+    </details>
   </section>
 
   <section class="band">
@@ -329,13 +363,17 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
           <li>You feel full, bloated or sloshy, or you're forcing it down</li>
         </ul>
         <h3>Check your training days</h3>
-        <p class="note" style="margin-top:0">Weigh yourself without clothes right before and right after a workout. Each pound lost is about 16 oz of sweat. To recover, drink about 20 to 24 oz for every pound lost over the next few hours. If you lose much more or much less than the calculator guessed, change that day's goal.</p>
+        <p class="note" style="margin-top:0">Weigh yourself without clothes right before and right after a workout. Each pound lost is about 16 oz of sweat. To recover, drink about 20 to 24 oz for every pound lost over the next few hours. The <b>Sweat-rate test</b> below walks you through it and feeds your result into the goal calculator.</p>
         <h3>How to change it</h3>
         <p class="note" style="margin-top:0">Adjust in small steps of about 8 to 16 oz, give it a week, and check again. Change the goals below under Settings, or rerun the goal calculator.</p>
         <h3>Get help right away if</h3>
         <p class="note" style="margin-top:0">You feel confused, very weak, faint, or have a pounding headache with nausea, during or after long exercise. Drinking far too much plain water can lower blood sodium, which is dangerous. So can severe dehydration.</p>
         <p class="note">If you have kidney, heart or liver problems or take water pills, ask your doctor what amount is right for you before using these goals.</p>
       </div>
+    </details>
+    <details class="set" id="sweatBox">
+      <summary>Sweat-rate test</summary>
+      <div class="setb" id="swB"></div>
     </details>
     <details class="set" id="calcBox">
       <summary>Goal calculator</summary>
@@ -569,6 +607,8 @@ const refreshToday=()=>{const k=key(new Date()),d=today();d.goal=goalFor(d.mode,
 Object.values(S.days).forEach(d=>{if(d&&!Number(d.goal))d.goal=d.mode==='rest'?S.set.goalR:S.set.goalT});
 const total=d=>d.entries.reduce((a,e)=>a+(Number(e.oz)||0),0);
 const fmtT=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const tsAt=(k,s)=>{const [y,m,d]=k.split('-').map(Number),{h,m:mi}=parseHM(s);return new Date(y,m-1,d,h,mi).getTime()};
 const parseHM=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return{h:h||0,m:m||0}};
 const fmtHM=s=>{const {h,m}=parseHM(s);const d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const applyTheme=()=>{const t=S.set.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};
@@ -596,7 +636,26 @@ function toast(txt,undo=true){$('toastT').textContent=txt;$('toastU').hidden=!un
 function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 function addWater(oz,b,part){oz=r1(oz);if(!(oz>0))return;const e={oz,ts:Date.now()};if(b){e.b=b.id;e.bn=b.name;e.part=part}push(e);toast(b?`Added ${part==='half'?'half of ':''}${b.name} (${oz} oz)`:`Added ${oz} oz of water`)}
 function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz} oz water)`)}
-function undoLast(){const d=today();if(!d.entries.length)return;d.entries.pop();save();render();$('toast').classList.remove('on')}
+// undo takes back the drink just added, even if an older entry's time was changed since
+function undoLast(){const d=today();if(!d.entries.length)return;const i=d.entries.indexOf(lastAdded);d.entries.splice(i>=0?i:d.entries.length-1,1);lastAdded=null;save();render();$('toast').classList.remove('on')}
+
+/* ---------- editing entries (any day) ----------
+   Entries are kept in time order. Changing a time keeps the first time in ts0 so a backup restore can still match it. */
+function entWhat(e){const dr=e.drink&&DMAP[e.drink];const bt=!dr&&e.b&&(bById(e.b)||(e.bn?{name:String(e.bn)}:null));
+  return dr?`<b>${dr.name} ${Number(e.raw)} oz</b> <span class="m">→ ${Number(e.oz)} oz water</span>`:`<b>${bt?esc(bt.name)+(e.part==='half'?' (half)':'')+' · ':'Water '}${Number(e.oz)} oz</b>`}
+function entLi(k,e,i){return `<li><span>${entWhat(e)}</span><span class="ectl"><input type="time" data-ek="${k}" data-ei="${i}" value="${hm(e.ts)}" aria-label="Time of this drink"><button type="button" data-er="${k}" data-ei="${i}" aria-label="Remove this entry">Remove</button></span></li>`}
+function entsChanged(k){const d=S.days[k];if(d)d.entries.sort((a,b)=>a.ts-b.ts);save();render()}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches('input[data-ek]')||!t.value)return;
+  const k=t.dataset.ek,d=S.days[k],en=d&&d.entries[+t.dataset.ei];if(!en)return;
+  let ts=tsAt(k,t.value);if(ts>Date.now()){ts=Date.now();toast('Moved to now. That time has not happened yet.',false)}else toast(`Time changed to ${fmtT(ts)}`,false);
+  if(en.ts0==null)en.ts0=en.ts;en.ts=ts;entsChanged(k)});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-er]');if(!b)return;
+  const k=b.dataset.er,d=S.days[k];if(!d||!d.entries[+b.dataset.ei])return;
+  // past days have no undo, so ask for a second tap
+  if(k!==key(new Date())&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove'}},3000);return}
+  d.entries.splice(+b.dataset.ei,1);entsChanged(k)});
+// don't redraw under a field the user is typing in
+const busy=()=>{const a=document.activeElement;return !!a&&/^(INPUT|SELECT)$/.test(a.tagName)&&!!a.closest('#log,#days,#missF,#swB')};
 
 /* ---------- render ---------- */
 function marks(){const n=Math.max(1,Math.round(S.set.goalT/S.set.bottle));let g='';for(let i=1;i<n;i++){const y=188-(i/n)*140,ex=85+Math.sqrt(Math.max(0,70*70-(y-118)**2));g+=`<line x1="${ex-18}" x2="${ex-5}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>`}$('marks').innerHTML=g}
@@ -634,11 +693,9 @@ function render(){
   ce.textContent=`Caffeine today: about ${caf} mg`+(caf>400?' (over the 400 mg a day the FDA suggests)':' of 400 mg suggested max');
 
   // log
-  const L=d.entries.map((e,i)=>({e,i})).reverse();
-  $('log').innerHTML=L.length?L.map(({e,i})=>{const dr=e.drink&&DMAP[e.drink];
-    const bt=!dr&&e.b&&(bById(e.b)||(e.bn?{name:String(e.bn)}:null));
-    const what=dr?`<b>${dr.name} ${Number(e.raw)} oz</b> <span class="m">→ ${Number(e.oz)} oz water · ${fmtT(e.ts)}</span>`:`<b>${bt?esc(bt.name)+(e.part==='half'?' (half)':'')+' · ':'Water '}${Number(e.oz)} oz</b> <span class="m">· ${fmtT(e.ts)}</span>`;
-    return `<li><span>${what}</span><button type="button" data-i="${i}" aria-label="Remove this entry">Remove</button></li>`}).join(''):'<li><p class="empty">Nothing logged yet today. Tap a button above when you finish a drink.</p></li>';
+  const tk=key(now),L=d.entries.map((e,i)=>({e,i})).sort((a,b)=>b.e.ts-a.e.ts);
+  $('log').innerHTML=L.length?L.map(({e,i})=>entLi(tk,e,i)).join(''):'<li><p class="empty">Nothing logged yet today. Tap a button above when you finish a drink.</p></li>';
+  swCard();
 
   // history
   const days=[];for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=key(dt),dd=S.days[k];const v=dd?total(dd):0,gg=goalOf(dd||dayOf(k));days.push({dt,v,gg,i})}
@@ -669,7 +726,6 @@ $('bPick').addEventListener('click',e=>{const t=e.target.closest('button[data-b]
 $('custom').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('cOz').value);if(v>0&&v<=100){addWater(v);$('cOz').value=''}});
 $('undo').addEventListener('click',undoLast);
 $('toastU').addEventListener('click',undoLast);
-$('log').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;today().entries.splice(+b.dataset.i,1);save();render()});
 $('mTrain').addEventListener('click',()=>setMode('train'));
 $('mRest').addEventListener('click',()=>setMode('rest'));
 
@@ -760,10 +816,11 @@ function calc(p){
   const size=Math.min(1.5,Math.max(.75,kg/75));
   const per=[0,0,0,0,0,0,0],has=[false,false,false,false,false,false,false];
   p.acts.forEach(a=>{const A=AMAP[a.type],mins=num(a.min);if(!A||!(mins>0)||!Array.isArray(a.days)||!a.days.length)return;
-    const rate=Math.min(2,A.r*(INT[a.int]||INT.mod).f*(COND[a.cond]||COND.in).f*size);
+    const m=swMeasured(a.type,a.cond,a.int);
+    const rate=m?m.r:Math.min(2,A.r*(INT[a.int]||INT.mod).f*(COND[a.cond]||COND.in).f*size);
     const oz=Math.round(rate*mins/60*OZ);
     a.days.forEach(w=>{if(w>=0&&w<=6){per[w]+=oz;has[w]=true}});
-    lines.push(`${A.name}, ${(INT[a.int]||INT.mod).n.toLowerCase()}, ${mins} min: about ${oz} oz of sweat to replace (${(rate*OZ).toFixed(0)} oz an hour).`)});
+    lines.push(`${A.name}, ${(INT[a.int]||INT.mod).n.toLowerCase()}, ${mins} min: about ${oz} oz of sweat to replace (${(rate*OZ).toFixed(0)} oz an hour${m?`, from your sweat test${m.n>1?'s':''}`:''}).`)});
   const dayGoal=per.map((x,w)=>has[w]?rest+x:null);
   const tr=dayGoal.filter(x=>x!=null);
   return{rest,dayGoal,train:dayGoal.map((x,w)=>x!=null?w:-1).filter(w=>w>=0),goalT:tr.length?Math.round(tr.reduce((a,b)=>a+b,0)/tr.length):rest,lines,age};
@@ -823,6 +880,104 @@ function initCalc(){
 }
 
 
+/* ---------- sweat-rate test ----------
+   Weigh in, train, weigh out. Sweat = weight lost + what you drank (1 lb of body weight is about 15.3 fl oz of water).
+   Tests live in set.sweat [{ts, act, int, cond, min, u:'us'|'metric', pre, post, drank(oz)}]; a running test is
+   set.sweatOn {ts?, act, int, cond, pre, u}. calc() uses the average measured rate for an activity in place of its
+   estimate: same conditions if tested, else scaled by the COND factors; intensity scaled by the INT factors. */
+const LB_OZ=15.34;
+const swTests=()=>{if(!Array.isArray(S.set.sweat))S.set.sweat=[];return S.set.sweat};
+const swLb=(v,u)=>u==='metric'?v/.45359:v;
+function swRes(t){const lost=swLb(t.pre,t.u)-swLb(t.post,t.u),sweat=lost*LB_OZ+t.drank,ozh=sweat/(t.min/60);
+  return{lost,sweat,ozh,L:ozh/OZ,pct:lost/swLb(t.pre,t.u)*100}}
+function swMeasured(type,cond,int){
+  const all=swTests().filter(t=>t.act===type&&t.min>0);if(!all.length)return null;
+  const same=all.filter(t=>t.cond===cond),use=same.length?same:all;
+  const r=use.reduce((s,t)=>s+swRes(t).L*((INT[int]||INT.mod).f/(INT[t.int]||INT.mod).f)*(same.length?1:(COND[cond]||COND.in).f/(COND[t.cond]||COND.in).f),0)/use.length;
+  return{r:Math.min(3,Math.max(0,r)),n:use.length}}
+// fluid drunk since the test started: the real volume (raw) for drinks, not the water credit
+const swDrank=since=>{let s=0;Object.values(S.days).forEach(d=>(d.entries||[]).forEach(e=>{if(e.ts>=since&&e.ts<=Date.now())s+=Number(e.raw)||Number(e.oz)||0}));return r1(s)};
+const swOpts=(o,cur,lab)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${lab?lab(v):v.n}</option>`).join('');
+const swActOpts=cur=>ACTS.map(a=>`<option value="${a.id}"${a.id===cur?' selected':''}>${a.name}</option>`).join('');
+const swDesc=t=>`${(AMAP[t.act]||AMAP.other).name}, ${(INT[t.int]||INT.mod).n.toLowerCase()}, ${(COND[t.cond]||COND.in).n.toLowerCase()}`;
+let swLast=null;
+function swCard(){const on=S.set.sweatOn,c=$('swCard');
+  if(!on||!on.ts){c.innerHTML='';return}
+  const mins=Math.max(0,Math.round((Date.now()-on.ts)/60000));
+  c.innerHTML=`<div class="card swcard"><h2>Sweat test running</h2><p class="note" style="margin:0 0 10px">${esc(swDesc(on))} · started ${fmtT(on.ts)} (${mins} min). Log what you drink as usual. Towel off and weigh yourself when you finish.</p><button type="button" class="go" id="swGo">Finish test</button></div>`;
+  $('swGo').addEventListener('click',()=>{showTab('set');$('sweatBox').open=true;drawSweat();setTimeout(()=>$('sweatBox').scrollIntoView({block:'start'}),50)})}
+function drawSweat(){
+  const box=$('swB'),on=S.set.sweatOn,pu=P().units==='metric'?'metric':'us';
+  let h='',res='';
+  if(!on){
+    h+=`<p class="note" style="margin-top:0">Find out how much you really sweat in a workout, so your goals use your number instead of an average.</p>
+      <ol class="steps"><li>Pee, then weigh yourself in as little clothing as you can. Enter it below and tap Start.</li>
+      <li>Train as normal for 45 to 90 minutes. Log what you drink in the app. Try not to pee or eat until you weigh again.</li>
+      <li>Towel off, weigh yourself the same way, and tap Finish.</li></ol>
+      <div class="swf">
+        <label class="full">Activity<select id="swAct">${swActOpts((P().acts[0]||{}).type||'bells')}</select></label>
+        <label>How hard<select id="swInt">${swOpts(INT,'mod')}</select></label>
+        <label>Conditions<select id="swCond">${swOpts(COND,'in')}</select></label>
+        <label>Weight before (${pu==='metric'?'kg':'lb'})<input id="swPre" type="number" inputmode="decimal" step="any"></label>
+      </div>
+      <div class="row"><button type="button" class="go" id="swStart">Start test</button><button type="button" id="swPast">Enter a past workout</button></div>`;
+  }else{
+    const u=on.u||pu,wu=u==='metric'?'kg':'lb',mins=on.ts?Math.max(1,Math.round((Date.now()-on.ts)/60000)):'';
+    h+=`<p class="note" style="margin-top:0">${on.ts?`Test started ${fmtT(on.ts)}. What you logged since then is filled in; fix it if you drank something you didn't log.`:'Enter the numbers from your workout.'}</p>
+      <div class="swf">
+        <label class="full">Activity<select id="swAct">${swActOpts(on.act)}</select></label>
+        <label>How hard<select id="swInt">${swOpts(INT,on.int)}</select></label>
+        <label>Conditions<select id="swCond">${swOpts(COND,on.cond)}</select></label>
+        <label>Weight before (${wu})<input id="swPre" type="number" inputmode="decimal" step="any" value="${on.pre||''}"></label>
+        <label>Weight after (${wu})<input id="swPost" type="number" inputmode="decimal" step="any"></label>
+        <label>Minutes of training<input id="swMin" type="number" inputmode="numeric" min="10" max="600" value="${mins}"></label>
+        <label>Drank during (oz)<input id="swDr" type="number" inputmode="decimal" min="0" max="300" step="any" value="${on.ts?swDrank(on.ts):''}"></label>
+      </div>
+      <p class="hint">Weigh the same way both times. A pound is about 16 oz, so a scale that shows tenths gives a better result.</p>
+      <div class="row"><button type="button" class="go" id="swDone">Save result</button><button type="button" id="swCancel">Cancel test</button></div>`;
+  }
+  h+=`<p class="msg" id="swMsg" aria-live="polite"></p>`;
+  const T=swTests();
+  const last=swLast&&T.find(t=>t.ts===swLast);
+  if(last){const r=swRes(last),u=last.u,wu=u==='metric'?'kg':'lb',lostShow=r1(u==='metric'?r.lost*.45359:r.lost),A=AMAP[last.act]||AMAP.other;
+    const kg=swLb(last.pre,u)*.45359,est=Math.min(2,A.r*(INT[last.int]||INT.mod).f*(COND[last.cond]||COND.in).f*Math.min(1.5,Math.max(.75,kg/75)))*OZ;
+    const inCalc=P().acts.some(a=>a.type===last.act);
+    res=`<div class="res" style="margin:0 0 16px"><h2 style="font-size:18px;margin:0">You sweat about ${Math.round(r.ozh)} oz an hour</h2><ul>
+      <li>About ${Math.round(r.sweat)} oz of sweat in ${last.min} minutes. The calculator had guessed about ${Math.round(est)} oz an hour.</li>
+      ${r.lost>0?`<li>You lost ${lostShow} ${wu}, ${r1(r.pct)}% of your body weight.${r.pct>=2?' That is past 2%, where performance usually starts to slip. Next time, drink a little more during sessions like this.':''}</li>
+      <li>To recover, drink about ${Math.round(r.lost*20)} to ${Math.round(r.lost*24)} oz over the next few hours.</li>`:'<li>You drank enough during the workout to keep up with your sweat.</li>'}
+      <li>${inCalc?`Your goal calculator now uses this rate for ${A.name.toLowerCase()}. Open <b>Goal calculator</b> and tap <b>Use these goals</b> to update your daily goals.`:`Add ${A.name.toLowerCase()} to the goal calculator and it will use this rate.`}</li></ul>
+      <p class="hint">Sweat changes with heat, effort and the time of year. A test in different conditions adds to the picture.</p></div>`}
+  h=res+h;
+  if(T.length)h+=`<h2 style="font-size:18px;margin:16px 0 4px">Your tests</h2><ul class="log">${T.slice().sort((a,b)=>b.ts-a.ts).map(t=>{const r=swRes(t);
+    return `<li><span><b>${Math.round(r.ozh)} oz an hour</b> <span class="m">· ${new Date(t.ts).toLocaleDateString([],{month:'short',day:'numeric'})} · ${esc(swDesc(t))}, ${t.min} min</span></span><button type="button" data-swrm="${t.ts}">Remove</button></li>`}).join('')}</ul>`;
+  box.innerHTML=h;
+}
+const swNum=id=>parseFloat($(id).value);
+$('sweatBox').addEventListener('toggle',e=>{if(e.target.open)drawSweat()});
+$('swB').addEventListener('click',e=>{const m=t=>{$('swMsg').textContent=t};
+  const t=e.target.closest('button');if(!t)return;
+  const pu=P().units==='metric'?'metric':'us',ok=(v,u)=>{const lb=swLb(v,u);return lb>=60&&lb<=700};
+  if(t.id==='swStart'||t.id==='swPast'){const pre=swNum('swPre');
+    if(t.id==='swStart'&&!ok(pre,pu)){m('Enter your weight before you start.');return}
+    S.set.sweatOn={act:$('swAct').value,int:$('swInt').value,cond:$('swCond').value,u:pu,pre:ok(pre,pu)?pre:''};
+    if(t.id==='swStart')S.set.sweatOn.ts=Date.now();
+    swLast=null;save();render();drawSweat();
+    if(t.id==='swStart')$('swMsg').textContent='Test started. Have a good workout.';return}
+  if(t.id==='swCancel'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap to confirm';return}
+    delete S.set.sweatOn;save();render();drawSweat();return}
+  if(t.id==='swDone'){const on=S.set.sweatOn,u=on.u||pu,pre=swNum('swPre'),post=swNum('swPost'),min=swNum('swMin'),dr=$('swDr').value===''?0:swNum('swDr');
+    if(!ok(pre,u)||!ok(post,u)){m('Enter both weights.');return}
+    if(!(min>=10&&min<=600)){m('Enter how many minutes you trained (10 to 600).');return}
+    if(!(dr>=0&&dr<=300)){m('Enter what you drank, from 0 to 300 oz.');return}
+    const test={ts:on.ts||Date.now(),act:$('swAct').value,int:$('swInt').value,cond:$('swCond').value,min:Math.round(min),u,pre:r1(pre),post:r1(post),drank:r1(dr)};
+    const r=swRes(test);
+    if(r.sweat<=0){m('Those numbers show no sweat at all. Check both weights and what you drank.');return}
+    if(r.L>3.5){m(`That works out to ${Math.round(r.ozh)} oz an hour, more than almost anyone sweats. Check the numbers.`);return}
+    swTests().push(test);delete S.set.sweatOn;swLast=test.ts;save();render();drawSweat();drawCalc();checkAch();return}
+  const rm=t.dataset.swrm;if(rm){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap to confirm';setTimeout(()=>{if(t.isConnected){t.dataset.sure='';t.textContent='Remove'}},3000);return}
+    S.set.sweat=swTests().filter(x=>String(x.ts)!==rm);if(swLast===+rm)swLast=null;save();drawSweat();drawCalc()}});
+
 /* ---------- tabs ---------- */
 let tab='today';
 function showTab(t){tab=t;
@@ -838,13 +993,43 @@ function drawDays(){
   const keys=Object.keys(S.days).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&S.days[k].entries&&S.days[k].entries.length).sort().reverse();
   const tk=key(new Date()),list=keys.filter(k=>k!==tk);
   $('days').innerHTML=list.length?list.slice(0,dayCount).map(k=>{const d=S.days[k],v=Math.round(total(d)),g=goalOf(d),[y,m,dd]=k.split('-').map(Number),dt=new Date(y,m-1,dd);
-    const ents=d.entries.slice().sort((a,b)=>a.ts-b.ts).map(e=>{const dr=e.drink&&DMAP[e.drink];const bt=!dr&&e.b&&(bById(e.b)||(e.bn?{name:String(e.bn)}:null));
-      return `<li>${fmtT(e.ts)} · ${dr?`${dr.name} ${Number(e.raw)} oz → ${Number(e.oz)} oz`:`${bt?esc(bt.name)+(e.part==='half'?' (half)':'')+', ':'Water '}${Number(e.oz)} oz`}</li>`}).join('');
-    return `<li><details><summary><span>${dt.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} <span class="m" style="color:var(--mute);font-size:14px">· ${d.mode==='rest'?'rest':'training'}</span></span><span><b>${v}</b> / ${g} oz</span>${v>=g?'<span class="tag ok">Goal</span>':'<span class="tag" style="color:var(--mute)">—</span>'}<span class="meter"><i style="width:${Math.min(100,v/g*100)}%"></i></span></summary><ul class="sub">${ents}</ul></details></li>`}).join('')
+    const ents=d.entries.map((e,i)=>({e,i})).sort((a,b)=>a.e.ts-b.e.ts).map(({e,i})=>entLi(k,e,i)).join('');
+    return `<li><details data-dk="${k}"${openDays.has(k)?' open':''}><summary><span>${dt.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})} <span class="m" style="color:var(--mute);font-size:14px">· ${d.mode==='rest'?'rest':'training'}</span></span><span><b>${v}</b> / ${g} oz</span>${v>=g?'<span class="tag ok">Goal</span>':'<span class="tag" style="color:var(--mute)">—</span>'}<span class="meter"><i style="width:${Math.min(100,v/g*100)}%"></i></span></summary><ul class="sub log">${ents}</ul></details></li>`}).join('')
     :'<li><p class="empty" style="padding:8px 0">Your past days will show up here.</p></li>';
   $('moreDays').hidden=list.length<=dayCount;
 }
 $('moreDays').addEventListener('click',()=>{dayCount+=30;drawDays()});
+// remember which past days are open so redraws don't fold them shut
+const openDays=new Set();
+$('days').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.dk;if(!k)return;if(e.target.open)openDays.add(k);else openDays.delete(k)},true);
+
+/* ---------- add a missed drink ---------- */
+function fillMiss(){
+  const w=$('mWhat'),cur=w.value;
+  w.innerHTML=`<option value="water">Water</option>`+S.set.bottles.map(b=>`<option value="b:${esc(b.id)}:full">${esc(b.name)}, full</option><option value="b:${esc(b.id)}:half">${esc(b.name)}, half</option>`).join('')+DRINKS.map(d=>`<option value="d:${d.id}">${d.name}</option>`).join('');
+  if([...w.options].some(o=>o.value===cur))w.value=cur;else w.value=S.set.bottles.length?`b:${S.set.defB}:full`:'water';
+  const tk=key(new Date());$('mDay').max=tk;if(!$('mDay').value||$('mDay').value>tk)$('mDay').value=tk;
+  if(!$('mTime').value)$('mTime').value=hm(Date.now());
+  if(!$('mOz').value)missAmt()}
+function missAmt(){const v=$('mWhat').value;
+  if(v.startsWith('b:')){const [,id,part]=v.split(':'),b=bById(id);if(b)$('mOz').value=part==='half'?r1(b.oz/2):b.oz}
+  else if(v.startsWith('d:')){const d=DMAP[v.slice(2)];if(d)$('mOz').value=d.size}
+  else $('mOz').value=''}
+$('mWhat').addEventListener('change',missAmt);
+$('missBox').addEventListener('toggle',e=>{if(e.target.open){$('mTime').value='';$('mOz').value='';fillMiss()}});
+$('missF').addEventListener('submit',e=>{e.preventDefault();const m=$('mMsg'),k=$('mDay').value,tm=$('mTime').value,v=parseFloat($('mOz').value),w=$('mWhat').value;
+  if(!/^\d{4}-\d\d-\d\d$/.test(k)||!tm){m.textContent='Pick a day and a time.';return}
+  const ts=tsAt(k,tm);if(ts>Date.now()){m.textContent="That time hasn't happened yet.";return}
+  let ent;
+  if(w.startsWith('d:')){const dr=DMAP[w.slice(2)];if(!dr||!(v>0&&v<=64)){m.textContent='Use an amount from 1 to 64 oz.';return}
+    ent={oz:r1(v*dr.f),ts,drink:dr.id,raw:r1(v),caf:Math.round(v*dr.caf)}}
+  else{if(!(v>0&&v<=100)){m.textContent='Use an amount from 1 to 100 oz.';return}ent={oz:r1(v),ts};
+    if(w.startsWith('b:')){const [,id,part]=w.split(':'),b=bById(id);if(b){ent.b=b.id;ent.bn=b.name;ent.part=part==='half'?'half':'full'}}}
+  if(!S.days[k])S.days[k]=dayOf(k);S.days[k].entries.push(ent);
+  if(k!==key(new Date()))openDays.add(k);
+  entsChanged(k);
+  const [y,mo,dd]=k.split('-').map(Number),d=S.days[k];
+  m.textContent=`Added to ${k===key(new Date())?'today':new Date(y,mo-1,dd).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}. That day now has ${Math.round(total(d))} of ${goalOf(d)} oz.`});
 
 /* ---------- streaks ---------- */
 function curStreak(){const t=today();let n=0;const dt=new Date();if(!hit(t))dt.setDate(dt.getDate()-1);
@@ -882,7 +1067,7 @@ function achCtx(){const days=Object.entries(S.days).filter(([k,d])=>/^\d{4}-\d\d
     if(times.length){const s=times[0],at=new Date(y,m-1,dd,s.h,s.m).getTime();if(d.entries.filter(e=>e.ts<=at).reduce((a,e)=>a+(Number(e.oz)||0),0)>=step-.5)earlyDays++}});
   // perfect week: Mon-Sun all hit
   let perfect=0;Object.keys(S.days).forEach(k=>{if(wdOf(k)!==1)return;const [y,m,d]=k.split('-').map(Number);let all=true;for(let i=0;i<7;i++){if(!hit(S.days[key(new Date(y,m-1,d+i))])){all=false;break}}if(all)perfect++});
-  return{oz,ents,hits,trainHits,restHits,pacedDays,earlyDays,drinks:drinks.size,best:bestStreak(),perfect,bottles:S.set.bottles.length,backup:S.set.backedUp?1:0}}
+  return{oz,ents,hits,trainHits,restHits,pacedDays,earlyDays,drinks:drinks.size,best:bestStreak(),perfect,bottles:S.set.bottles.length,backup:S.set.backedUp?1:0,sweat:swTests().length}}
 const ACH=[
   {id:'first',n:'First sip',d:'Log your first drink.',t:'aqua',g:'drop',v:c=>c.ents,need:1},
   {id:'goal1',n:'Goal getter',d:'Reach your daily goal.',t:'aqua',g:'check',v:c=>c.hits,need:1},
@@ -907,7 +1092,8 @@ const ACH=[
   {id:'oz50k',n:'Water tower',d:'50,000 oz in total.',t:'steel',g:'wave',v:c=>c.oz,need:50000},
   {id:'variety',n:'Mixed it up',d:'Log 5 kinds of drinks.',t:'aqua',g:'cups',v:c=>c.drinks,need:5},
   {id:'bottles',n:'Collector',d:'Add 3 bottles in Settings.',t:'aqua',g:'bottles',v:c=>c.bottles,need:3},
-  {id:'backup',n:'Safe keeping',d:'Save a backup of your data.',t:'steel',g:'shield',v:c=>c.backup,need:1}];
+  {id:'backup',n:'Safe keeping',d:'Save a backup of your data.',t:'steel',g:'shield',v:c=>c.backup,need:1},
+  {id:'sweat',n:'Know your sweat',d:'Finish a sweat-rate test.',t:'steel',g:'drop',v:c=>c.sweat,need:1}];
 function checkAch(){
   const first=!S.ach||typeof S.ach!=='object';if(first)S.ach={};
   const c=achCtx(),now=Date.now(),newOnes=[];
@@ -935,10 +1121,16 @@ $('bkFile').addEventListener('change',async e=>{
   try{const j=JSON.parse(await f.text());if(j.app!=='iron-canteen'||!j.data||typeof j.data.days!=='object')throw 0;
     // merge: keep every entry from both, no duplicates
     Object.entries(j.data.days).forEach(([k,d])=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!d||!Array.isArray(d.entries))return;
-      const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};const seen=new Set(cur.entries.map(x=>x.ts+':'+x.oz));
-      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}if(!seen.has(ent.ts+':'+ent.oz))cur.entries.push(ent)});
+      const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};
+      // an entry whose time was changed keeps its first time in ts0, so match on either
+      const seen=new Set();cur.entries.forEach(x=>{seen.add(x.ts+':'+x.oz);if(x.ts0!=null)seen.add(x.ts0+':'+x.oz)});
+      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(Number(x.ts0))ent.ts0=Number(x.ts0);if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}
+        if(seen.has(ent.ts+':'+ent.oz)||(ent.ts0!=null&&seen.has(ent.ts0+':'+ent.oz)))return;cur.entries.push(ent);seen.add(ent.ts+':'+ent.oz)});
       cur.entries.sort((a,b)=>a.ts-b.ts);S.days[k]=cur});
-    if(j.data.set)S.set=Object.assign({},S.set,j.data.set);
+    if(j.data.set){const mine=swTests().slice(),on=S.set.sweatOn;S.set=Object.assign({},S.set,j.data.set);
+      // sweat tests merge by start time; a test running here stays running
+      const got=new Set(mine.map(t=>t.ts));S.set.sweat=mine.concat((Array.isArray(j.data.set.sweat)?j.data.set.sweat:[]).filter(t=>t&&AMAP[t.act]&&Number(t.min)>0&&Number(t.pre)>0&&Number(t.post)>0&&!got.has(t.ts)));
+      if(on)S.set.sweatOn=on;else delete S.set.sweatOn}
     fixBottles();save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
   catch(err){m.textContent='That file is not an Iron Canteen backup.'}
   e.target.value=''});
@@ -946,8 +1138,8 @@ $('bkFile').addEventListener('change',async e=>{
 /* ---------- start ---------- */
 fixBottles();applyTheme();fillSettings();marks();showDrink();initCalc();render();save();
 if(!storageOK)$('bkMsg').textContent='This browser is not letting the app save. Try opening it in Safari or Chrome.';
-setInterval(render,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+setInterval(()=>{if(!busy())render()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy())render()});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 }
 </script>

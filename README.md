@@ -7,6 +7,8 @@ A simple water and drink tracker for people who train.
 - Pace check-ins through the day, so you know if you're behind
 - Other drinks (energy drinks, soda, coffee, sparkling water and more) counted by how well they hydrate, with a caffeine total
 - Seven-day history, streak and average
+- Fix the time of a drink, or add one you forgot to log, on any day
+- Sweat-rate test: weigh in, train, weigh out, and your goals use your own sweat rate
 - Installable on your phone's home screen and works offline
 
 All data stays on your device. Use **Back up your data** in the app to move it to another phone.
