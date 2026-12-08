@@ -219,6 +219,7 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
 </div></header>
 
 <main class="wrap">
+  <div data-ib-card></div>
   <section class="band">
     <div class="bpick" id="bPick" role="group" aria-label="Which bottle" hidden></div>
     <div class="add">
@@ -375,8 +376,11 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
     <details class="set">
       <summary>Back up your data</summary>
       <div class="setb">
-        <p class="note" style="margin-top:0">Your log is saved on this device only. Download a backup now and then, and restore it on a new phone or after clearing your browser.</p>
-        <div class="row"><button type="button" id="bkSave">Download backup</button><label class="btn" for="bkFile">Restore from backup</label><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
+        <p class="note" style="margin-top:0">Your log is saved on this device only.</p>
+        <div id="ibPanel"></div>
+        <p class="ib-h">Restore from a backup file</p>
+        <p class="note">On a new phone or after clearing your browser, open a backup file you saved. It adds its entries to what’s here.</p>
+        <div class="row"><label class="btn" for="bkFile">Restore from backup file</label><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
         <p class="msg" id="bkMsg" aria-live="polite"></p>
       </div>
     </details>
@@ -408,6 +412,122 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
 </nav>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button type="button" id="toastU">Undo</button></div>
 
+<script>
+/* ==== IronBackup (shared by Arc & Iron, Iron Canteen and Iron Soul; keep the three copies the same) ====
+   1. Snapshots on this device: on the first open of each day, before the app touches anything, the app's saved
+      localStorage keys are copied into IndexedDB (database "<app>-snapshots"). Kept: the last 7 days, one per week for
+      5 weeks before that, and always the largest one (so a wipe can never push the good copies out). Restoring one
+      replaces the app's data with it and reloads; the data it replaced is kept as "Before your last restore" (undo).
+   2. Backups off this phone: Save backup opens the share sheet with the app's normal backup file (Save to Files puts it
+      in iCloud Drive); without file sharing it downloads. The file restores with the app's own Restore button.
+      A reminder card (card()) shows when the last one is older than the chosen interval (weekly by default).
+   Meta (last off-phone backup, interval, snooze) lives in localStorage "ib-<app>", outside the app's own keys.
+   Config: {app, label, own(k) which localStorage keys are the app's, file() the backup object, fileName(),
+            summary(map of key->string) e.g. "212 workouts", hasData(), btn class for buttons, onSaved(), mount id} */
+const IronBackup=(()=>{
+  let C=null,snaps=[],armed=null,armT=0,busy=false;
+  const DAY=864e5,KEEP_DAYS=7,KEEP_WEEKS=5;
+  const pad=n=>String(n).padStart(2,'0');
+  const dayKey=d=>{d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const metaKey=()=>'ib-'+C.app;
+  const meta=()=>{try{return Object.assign({every:7},JSON.parse(localStorage.getItem(metaKey())||'{}'))}catch(e){return{every:7}}};
+  const setMeta=m=>{try{localStorage.setItem(metaKey(),JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
+  const ownKeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&C.own(k))ks.push(k)}return ks};
+  const grab=()=>{const o={};ownKeys().forEach(k=>{o[k]=localStorage.getItem(k)});return o};
+  // ---- IndexedDB ----
+  let dbp=null;
+  const db=()=>dbp||(dbp=new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('no idb'));return}
+    const r=indexedDB.open(C.app+'-snapshots',1);r.onupgradeneeded=()=>r.result.createObjectStore('snaps',{keyPath:'day'});
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('snaps',mode),st=t.objectStore('snaps');const out=fn(st);
+    t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)}));
+  const all=()=>tx('readonly',st=>st.getAll()).then(a=>(a||[]).sort((x,y)=>y.ts-x.ts));
+  const put=s=>tx('readwrite',st=>st.put(s));
+  const del=day=>tx('readwrite',st=>st.delete(day));
+  // keep 7 days, then one per week (the newest of each week) for 5 weeks, plus the largest ever; never the undo copy
+  const weekOf=day=>{const d=new Date(day+'T12:00:00');d.setDate(d.getDate()-d.getDay());return dayKey(d)};
+  function prune(list){const days=list.filter(s=>s.day!=='undo');if(!days.length)return Promise.resolve();
+    const keep=new Set(days.slice(0,KEEP_DAYS).map(s=>s.day)),weeks=new Set();
+    days.slice(KEEP_DAYS).forEach(s=>{const w=weekOf(s.day);if(!weeks.has(w)&&weeks.size<KEEP_WEEKS){weeks.add(w);keep.add(s.day)}});
+    keep.add(days.reduce((a,b)=>b.size>a.size?b:a).day);
+    return Promise.all(days.filter(s=>!keep.has(s.day)).map(s=>del(s.day)))}
+  function snapshot(){const data=grab(),keys=Object.keys(data);if(!keys.length)return Promise.resolve();
+    const size=keys.reduce((n,k)=>n+(data[k]||'').length,0),day=dayKey();
+    return all().then(list=>{if(list.some(s=>s.day===day))return list;
+      return put({day,ts:Date.now(),size,data,sum:sumOf(data)}).then(all)}).then(prune).catch(()=>{})}
+  const sumOf=data=>{try{return C.summary?C.summary(data):''}catch(e){return''}};
+  // ---- restore a snapshot: keep the current data as "undo", replace the app's keys, reload ----
+  function restore(day){return all().then(list=>{const s=list.find(x=>x.day===day);if(!s)throw new Error('gone');
+    const cur=grab(),write=()=>{ownKeys().forEach(k=>localStorage.removeItem(k));Object.keys(s.data).forEach(k=>localStorage.setItem(k,s.data[k]))};
+    const p=day==='undo'?Promise.resolve():put({day:'undo',ts:Date.now(),size:JSON.stringify(cur).length,data:cur,sum:sumOf(cur),from:s.day});
+    return p.then(()=>{write();window.__ibRestoring=true;location.reload()})})}
+  // ---- off this phone ----
+  function fileObj(){const json=JSON.stringify(C.file(),null,1);return new File([json],C.fileName(),{type:'application/json'})}
+  async function saveOff(){if(busy)return;busy=true;const f=fileObj();let ok=false,how='';
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:C.label+' backup'});ok=true;how='share'}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();
+        setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ok=true;how='download'}}
+    catch(e){/* closed the share sheet: not saved */}
+    busy=false;if(ok){setMeta({last:Date.now(),snooze:0});if(C.onSaved)try{C.onSaved()}catch(e){}}
+    msg(ok?(how==='share'?'Backup handed over. If you picked Save to Files, it’s in the folder you chose.':'Backup downloaded.'):'Not saved. The share sheet was closed.');
+    render();return ok}
+  const ago=ts=>{if(!ts)return'never';const d=Math.floor((Date.now()-ts)/DAY);return d<1?'today':d===1?'yesterday':d+' days ago'};
+  function due(){if(!C||!C.hasData())return false;const m=meta();if(!m.every)return false;if(m.snooze&&m.snooze===dayKey())return false;
+    return !m.last||Date.now()-m.last>m.every*DAY}
+  // ---- UI ----
+  const B=()=>C.btn?` class="${C.btn}"`:'';
+  function card(){if(!due())return'';const m=meta();
+    return `<div class="ib-card"><b>Time for a backup</b><p>Your ${esc(C.what)} live on this phone only. Last saved off this phone: ${ago(m.last)}. Save a copy to Files or iCloud Drive so nothing is lost if the phone is replaced or cleared.</p>
+      <div class="ib-row"><button type="button" data-ib="save"${B()}>Save backup</button><button type="button" data-ib="later"${B()}>Not today</button></div></div>`}
+  function snapLabel(s){const d=new Date(s.ts);
+    return (s.day==='undo'?'Before your last restore':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(s.day===dayKey()?' (today)':''))+(s.sum?' · '+esc(s.sum):'')}
+  function panelHTML(){const m=meta(),ev=[[7,'Weekly'],[14,'Every 2 weeks'],[30,'Monthly'],[0,'Never remind me']];
+    let h=`<div class="ib-panel"><p class="ib-h">Save a copy off this phone</p>
+      <p class="ib-note">Last saved off this phone: <b>${ago(m.last)}</b>. Save backup opens the share sheet: pick <b>Save to Files</b>, then iCloud Drive, to keep it safe even if this phone is lost.</p>
+      <div class="ib-row"><button type="button" data-ib="save"${B()}>Save backup</button>
+      <label class="ib-sel">Remind me <select data-ib="every">${ev.map(([v,t])=>`<option value="${v}"${+m.every===v?' selected':''}>${t}</option>`).join('')}</select></label></div>
+      <p class="ib-h">Automatic copies on this phone</p>
+      <p class="ib-note">Each day you open the app, a copy of your data is saved here first. The last 7 days are kept, then one a week for 5 weeks. If something goes wrong, roll back to one of these. They stay on this phone, so they don’t replace a backup saved off it.</p>`;
+    if(!snaps.length)h+=`<p class="ib-note"><i>No copies yet. The first one is made the next time you open the app with data saved.</i></p>`;
+    else h+=`<ul class="ib-list">${snaps.map(s=>`<li><span>${snapLabel(s)}</span><button type="button" data-ib="restore" data-day="${esc(s.day)}"${B()}>${armed===s.day?'Tap again to restore':s.day==='undo'?'Undo restore':'Restore'}</button></li>`).join('')}</ul>
+      <p class="ib-note">Restoring replaces what’s on this phone now with that copy. What it replaces is kept as “Before your last restore”, so you can undo it.</p>`;
+    return h+`<p class="ib-msg" id="ibMsg-${C.app}" hidden></p></div>`}
+  let lastMsg='';
+  function msg(t){lastMsg=t;const el=document.getElementById('ibMsg-'+C.app);if(el){el.textContent=t;el.hidden=!t}}
+  function render(){if(!C)return;const box=C.mount&&document.getElementById(C.mount);
+    document.querySelectorAll('[data-ib-card]').forEach(el=>{el.innerHTML=card()});
+    if(C.onCard)try{C.onCard()}catch(e){}
+    if(!box)return;all().then(l=>{snaps=l}).catch(()=>{snaps=[]}).then(()=>{box.innerHTML=panelHTML();if(lastMsg)msg(lastMsg)})}
+  function click(e){const b=e.target.closest&&e.target.closest('[data-ib]');if(!b||!C||b.tagName==='SELECT')return;const a=b.dataset.ib;
+    if(a==='save'){e.preventDefault();saveOff()}
+    else if(a==='later'){setMeta({snooze:dayKey()});render()}
+    else if(a==='restore'){const day=b.dataset.day;if(armed!==day){armed=day;clearTimeout(armT);armT=setTimeout(()=>{armed=null;render()},5000);render();return}
+      armed=null;restore(day).catch(()=>{msg('That copy could not be restored.')})}}
+  function change(e){const s=e.target;if(s&&s.dataset&&s.dataset.ib==='every'){setMeta({every:+s.value,snooze:0});render()}}
+  function init(cfg){C=Object.assign({btn:'',what:'data',onSaved:null,mount:null},cfg);
+    const ready=snapshot();
+    document.addEventListener('click',click);document.addEventListener('change',change);
+    ready.then(()=>render());return ready}
+  // style: uses each app's colours where they exist
+  if(!document.getElementById('ib-style')){const st=document.createElement('style');st.id='ib-style';st.textContent=
+    `.ib-card{border:1px solid var(--line,#8884);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--surface,var(--card,transparent))}
+    .ib-card p,.ib-note{margin:6px 0 10px;color:var(--muted,var(--mute,inherit));font-size:14px;line-height:1.45}
+    .ib-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ib-h{font-weight:700;margin:14px 0 2px}.ib-panel .ib-h:first-child{margin-top:0}
+    .ib-sel{display:inline-flex;gap:6px;align-items:center;font-size:14px}.ib-sel select{font:inherit;padding:6px 8px;border-radius:8px}
+    .ib-list{list-style:none;padding:0;margin:6px 0}.ib-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,#8884);font-size:14px}
+    .ib-msg{font-size:14px;margin:8px 0 0}`;(document.head||document.documentElement).appendChild(st)}
+  return{init,render,card,due,snapshot,saveOff,restore,list:()=>all(),meta,_dayKey:dayKey};
+})();
+/* ==== end IronBackup ==== */
+
+IronBackup.init({app:'iron-canteen',label:'Iron Canteen',what:'water log and settings',mount:'ibPanel',
+  own:k=>k==='ironcanteen',
+  file:()=>bkData(),fileName:()=>'iron-canteen-backup-'+IronBackup._dayKey()+'.json',
+  summary:d=>{try{const n=Object.values((JSON.parse(d.ironcanteen||'{}').days)||{}).filter(x=>x&&x.entries&&x.entries.length).length;return n+' day'+(n===1?'':'s')+' logged'}catch(e){return''}},
+  hasData:()=>{try{return Object.values((JSON.parse(localStorage.getItem('ironcanteen')||'{}').days)||{}).some(x=>x&&x.entries&&x.entries.length)}catch(e){return false}},
+  onSaved:()=>bkSaved()});
+</script>
 <script>
 {
 /* ---------- storage ---------- */
@@ -787,7 +907,7 @@ const ACH=[
   {id:'oz50k',n:'Water tower',d:'50,000 oz in total.',t:'steel',g:'wave',v:c=>c.oz,need:50000},
   {id:'variety',n:'Mixed it up',d:'Log 5 kinds of drinks.',t:'aqua',g:'cups',v:c=>c.drinks,need:5},
   {id:'bottles',n:'Collector',d:'Add 3 bottles in Settings.',t:'aqua',g:'bottles',v:c=>c.bottles,need:3},
-  {id:'backup',n:'Safe keeping',d:'Download a backup of your data.',t:'steel',g:'shield',v:c=>c.backup,need:1}];
+  {id:'backup',n:'Safe keeping',d:'Save a backup of your data.',t:'steel',g:'shield',v:c=>c.backup,need:1}];
 function checkAch(){
   const first=!S.ach||typeof S.ach!=='object';if(first)S.ach={};
   const c=achCtx(),now=Date.now(),newOnes=[];
@@ -806,10 +926,10 @@ function drawAwards(){
 }
 
 /* ---------- backup ---------- */
-$('bkSave').addEventListener('click',()=>{
-  const blob=new Blob([JSON.stringify({app:'iron-canteen',saved:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='iron-canteen-backup-'+key(new Date())+'.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);S.set.backedUp=1;save();checkAch();$('bkMsg').textContent='Backup downloaded.'});
+// the backup file; IronBackup (top of the page) saves it off the phone and keeps daily copies on it
+function bkData(){return{app:'iron-canteen',saved:new Date().toISOString(),data:S}}
+function bkSaved(){S.set.backedUp=1;save();checkAch()}
+$('ibPanel').closest('details').addEventListener('toggle',e=>{if(e.target.open)IronBackup.render()});
 $('bkFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;const m=$('bkMsg');
   try{const j=JSON.parse(await f.text());if(j.app!=='iron-canteen'||!j.data||typeof j.data.days!=='object')throw 0;
