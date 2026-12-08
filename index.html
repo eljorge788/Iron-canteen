@@ -65,6 +65,7 @@ h2{font-size:21px;margin:0 0 10px;font-weight:500}
 .chips button small{font-weight:500;color:var(--mute);font-size:13px}
 .chips button[aria-pressed=true]{border-color:var(--aqua);background:color-mix(in srgb,var(--aqua) 14%,var(--card))}
 .note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.soul .soulv{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.45}.soul a{color:inherit}
 .sched,.log{list-style:none;margin:0;padding:0}
 .sched li{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .sched li:last-child,.log li:last-child{border:0}
@@ -232,6 +233,8 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
     </form>
   </section>
 
+  <section class="band" id="soulBand" hidden><div class="card soul" id="soulCard"></div></section>
+
   <section class="band">
     <div class="card">
       <h2>Other drinks</h2>
@@ -368,6 +371,7 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
         <div class="days" id="sDays" role="group" aria-label="Training days"></div>
         <p class="note">Pace check-in times (match these to your phone reminders):</p>
         <div class="times" id="sTimes"></div>
+        <div class="field" style="margin-top:8px"><label for="sSoul">Iron Soul verse on Today</label><select id="sSoul"><option value="on">Show (when you use Iron Soul in this browser)</option><option value="off">Hide</option></select></div>
         <div class="field" style="margin-top:8px"><label for="sTheme">Appearance</label><select id="sTheme"><option value="auto">Match phone</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
         <p class="msg" id="setMsg" aria-live="polite"></p>
       </div>
@@ -480,7 +484,15 @@ function undoLast(){const d=today();if(!d.entries.length)return;d.entries.pop();
 
 /* ---------- render ---------- */
 function marks(){const n=Math.max(1,Math.round(S.set.goalT/S.set.bottle));let g='';for(let i=1;i<n;i++){const y=188-(i/n)*140,ex=85+Math.sqrt(Math.max(0,70*70-(y-118)**2));g+=`<line x1="${ex-18}" x2="${ex-5}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>`}$('marks').innerHTML=g}
+/* Sister app: Iron Soul shares today's reading in ironsoul-today (same origin, eljorge788.github.io; same browser only). */
+function soulCard(){let d=null,uses=false;
+  try{uses=!!localStorage.getItem('ironsoul');d=JSON.parse(localStorage.getItem('ironsoul-today')||'null')}catch(e){}
+  $('soulBand').hidden=!uses||S.set.soul===false;if($('soulBand').hidden)return;
+  const tk=key(new Date()),on=d&&d.date===tk;
+  $('soulCard').innerHTML=`<h2>${on?'Today’s verse':'Today’s reading'}</h2>`+(on?`${d.v?`<p class="soulv">“${esc(d.v)}”</p>`:''}<p class="note"><b>${esc(d.ref||'')}</b>${d.v&&d.ver?' ('+esc(d.ver)+')':''} · ${esc(d.t||'')}${d.done?' · ✓ done today':''}</p>`
+    :`<p class="note">Your reading, prayer and journal for today are waiting in Iron Soul.</p>`)+`<p class="note"><a href="../iron-soul/">Open Iron Soul ›</a></p>`}
 function render(){
+  soulCard();
   const d=today(),g=goalOf(d),t=total(d),now=new Date(),B=S.set.bottle;
   $('date').textContent=now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
   $('oz').textContent=Math.round(t);$('goal').textContent=g;
@@ -556,7 +568,7 @@ $('mRest').addEventListener('click',()=>setMode('rest'));
 /* ---------- settings ---------- */
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function fillSettings(){
-  drawBottles();$('sGoalT').value=S.set.goalT;$('sGoalR').value=S.set.goalR;$('sTheme').value=S.set.theme;
+  drawBottles();$('sGoalT').value=S.set.goalT;$('sGoalR').value=S.set.goalR;$('sTheme').value=S.set.theme;$('sSoul').value=S.set.soul===false?'off':'on';
   $('sDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button type="button" data-wd="${i}" aria-pressed="${S.set.train.includes(i)}">${DN[i]}</button>`).join('');
   $('sTimes').innerHTML=S.set.times.map((t,i)=>`<label>Check-in ${i+1}<input type="time" data-ti="${i}" value="${/^\d\d:\d\d$/.test(t)?t:''}"></label>`).join('');
 }
@@ -585,6 +597,7 @@ $('sAddB').addEventListener('click',()=>{let n=S.set.bottles.length+1,id;do{id='
 numSet('sGoalT','goalT',16,300);numSet('sGoalR','goalR',16,300);
 $('sDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;const w=+b.dataset.wd;S.set.train=S.set.train.includes(w)?S.set.train.filter(x=>x!==w):[...S.set.train,w];save();fillSettings();flash('Saved. Applies to new days; switch today at the top.')});
 $('sTimes').addEventListener('change',e=>{const i=e.target.dataset.ti;if(i==null)return;if(e.target.value){S.set.times[+i]=e.target.value;save();render();flash('Saved')}});
+$('sSoul').addEventListener('change',()=>{S.set.soul=$('sSoul').value!=='off';save();render()});
 $('sTheme').addEventListener('change',()=>{S.set.theme=$('sTheme').value;save();applyTheme()});
 
 
