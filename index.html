@@ -487,7 +487,8 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
         <p class="note" style="margin-top:0">Each drink shows how much of it counts as water. Most drinks hydrate about the same as water, so they count 1:1. In a study comparing 13 drinks (Maughan et al., 2016), cola, diet cola, coffee, tea, juice, sparkling water and sports drinks led to about the same urine output as water, and milk held on to more. Sugar and normal amounts of caffeine didn't change that, so regular and diet soda count the same, and so do regular and decaf coffee.</p>
         <p class="note"><b>Big caffeine doses:</b> energy drinks, pre-workout and cold brew count at 90%. High-caffeine energy drinks held on to a little less fluid than water in a 2025 study (Millard-Stafford et al.).</p>
         <p class="note"><b>Thick, sugary drinks:</b> smoothies (85%), frappés (80%) and milkshakes (75%) are partly food, so only their water part counts.</p>
-        <p class="note"><b>Alcohol</b> makes your kidneys let go of more water, about 10 mL for each gram of alcohol. So beer counts for about 60%, light beer about 67%, mixed drinks 20 to 40%, and wine, spirits and strong cocktails count for nothing. They never take water away from your total, even though a strong drink can cost you a little more than it adds. Cocktails assume a typical recipe. A standard drink is 14 g of alcohol: 12 oz of beer, 5 oz of wine or 1.5 oz of spirits.</p>
+        <p class="note"><b>Alcohol</b> makes your kidneys let go of a little more water. In controlled studies of moderate drinking, each gram of alcohol added about 1 to 5 mL of urine over the next few hours, and a 4% lager hydrated about the same as water. Iron Canteen uses 3 mL a gram, so beer counts for about 88%, wine about 70%, mixed drinks about 80%, a martini about 30% and a shot of spirits about 5%. Cocktails assume a typical recipe. A standard drink is 14 g of alcohol: 12 oz of beer, 5 oz of wine or 1.5 oz of spirits.</p>
+        <p class="note">The studies tested one to three drinks. Many drinks in a short time pull more water and can leave you dehydrated the next day, so count on drinking extra water after a heavy night.</p>
         <p class="note">Caffeine amounts are typical values and vary by brand. The FDA suggests most healthy adults stay under 400 mg a day.</p>
       </div>
     </details>
@@ -741,7 +742,8 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'iron-canteen',label:'Iron Canteen',mount:'newsPanel',used:()=>localStorage.getItem('ironcanteen')!==null,
  list:[
- {"id":"2026-12-17","items":["Other drinks on Today is now sorted into groups. Tap one, like Coffee drinks or Soda, to pick the exact drink.","Many more drinks: lattes, espresso, cold brew, decaf, diet, zero and caffeine-free sodas, smoothies, protein shakes and more.","New Alcohol group with beer, wine, spirits and cocktails. Alcohol counts for less water, and strong drinks count for none.","Your recent drinks show above the groups for one-tap logging.","Every drink shows how much of it counts as water. See How drinks are counted in Settings."]},
+ {"id":"2026-12-17b","items":["Alcohol now counts closer to what studies of everyday drinking found: beer about 88%, wine about 70%, a shot about 5%. See How drinks are counted in Settings."]},
+ {"id":"2026-12-17","items":["Other drinks on Today is now sorted into groups. Tap one, like Coffee drinks or Soda, to pick the exact drink.","Many more drinks: lattes, espresso, cold brew, decaf, diet, zero and caffeine-free sodas, smoothies, protein shakes and more.","New Alcohol group with beer, wine, spirits and cocktails. Alcohol counts for a little less water the stronger it is.","Your recent drinks show above the groups for one-tap logging.","Every drink shows how much of it counts as water. See How drinks are counted in Settings."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works in Settings: every feature explained, with Show me buttons."]},
  {
   "id": "2026-12-08",
@@ -944,7 +946,7 @@ IronTour.init({app:'iron-canteen',label:"Iron Canteen",tabSel:"button[data-tab=\
 },
 {
 "t": "How drinks are counted",
-"x": "Why most drinks count 1:1, big caffeine doses and thick shakes count a little less, and alcohol counts less or not at all.",
+"x": "Why most drinks count 1:1, and big caffeine doses, thick shakes and alcohol count a little less.",
 "tab": "set",
 "sel": "#drinkNotes",
 "open": true
@@ -1206,7 +1208,9 @@ const applyTheme=()=>{const t=S.set.theme;if(t==='light'||t==='dark')document.do
      no different from water; milk better (kept at 1:1). Sugar and normal caffeine don't lower the credit.
    - Drinks built around a big caffeine dose (energy, pre-workout, cold brew) count 0.9 (Millard-Stafford 2025: about 0.92).
    - Thick blended drinks are partly food, so only their water part counts: smoothie 0.85, frappé 0.8, milkshake 0.75.
-   - Alcohol: about 10 mL extra urine per gram (Eggleton 1942), so f = 1 - 7.9 x abv, never below 0.
+   - Alcohol: moderate drinking adds about 1-5 mL of urine per gram of alcohol in controlled trials (Polhuis 2017 about 1,
+     Hobson 2010 about 5; lager matched water in Maughan 2016). We use 3 mL/g: f = 1 - 0.789 x 3 x abv (oz lost per oz drunk).
+     No floor: a drink can go below 0 if it is strong enough (over about 42% alcohol).
    Ids are permanent: old entries refer to them. 'soda' and 'diet' are regular and diet cola. */
 const CATS=[
   {id:'coffee',name:'Coffee drinks',sub:'Latte, espresso, cold brew'},
@@ -1226,7 +1230,8 @@ const W={same:'Hydrates about the same as water in testing, so all of it counts.
   sug:'Sugary drinks like cola hydrated about the same as water in testing, so all of it counts. The sugar is the bigger concern.',
   diet:'Diet cola hydrated about the same as water in testing, so all of it counts.',
   salt:'The salt helps your body hold on to fluid, so it hydrates at least as well as water.'};
-const alcF=abv=>Math.max(0,Math.round((1-7.9*abv)*100)/100);
+const ALC_ML_PER_G=3;
+const alcF=abv=>Math.round((1-.789*ALC_ML_PER_G*abv)*100)/100;
 const DRINKS=[];
 const D=(cat,id,name,sub,size,caf,f,why,x)=>DRINKS.push(Object.assign({cat,id,name,sub,size,caf,f,why},x||{}));
 // coffee, each with a decaf twin (id + '_d') reached by the Decaf switch
@@ -1283,8 +1288,8 @@ D('milk','cocoa','Hot chocolate','',12,.6,1,W.same);
    ['margarita','Margarita','',6,.15],['mojito','Mojito','',8,.1],['mule','Moscow mule','',8,.1],['bloodymary','Bloody Mary','',8,.075],['mimosa','Mimosa','',6,.06],
    ['pinacolada','Piña colada','',8,.1],['oldfashioned','Old fashioned','',3,.3],['martini','Martini','',3,.3],['longisland','Long Island iced tea','',10,.2,1]]]
 ].forEach(([grp,list])=>list.forEach(([id,n,sub,size,abv,caf])=>{const f=alcF(abv),p=Math.round(abv*1000)/10;
-  D('alc',id,n,sub,size,caf||0,f,f>0?`Alcohol makes you pee more, about 10 mL for each gram. At about ${p}% alcohol, ${Math.round(f*100)}% of it counts.`:
-    `At about ${p}% alcohol, the extra urine cancels out the drink (or more), so it counts as 0 oz. It never takes water away from your total.`,{grp,abv})}));
+  D('alc',id,n,sub,size,caf||0,f,f>0?`Alcohol makes you pee a little more: about 3 mL for each gram in studies of moderate drinking. At about ${p}% alcohol, ${Math.round(f*100)}% of it counts.`:
+    `At about ${p}% alcohol, the extra urine is more than the drink itself, so it takes a little water away from your total.`,{grp,abv})}));
 D('other','kombucha','Kombucha','',12,1,1,"Hydrates about like tea. Its trace of alcohol doesn't matter.");
 D('other','broth','Broth or soup','',12,0,1,'Salty broth helps your body hold on to fluid, so all of it counts.');
 D('other','other','Something else','any other drink',12,0,1,'Most drinks hydrate about the same as water, so all of it counts.');
@@ -1299,7 +1304,7 @@ let toastTimer=null,lastAdded=null;
 function toast(txt,undo=true){$('toastT').textContent=txt;$('toastU').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 function addWater(oz,b,part){oz=r1(oz);if(!(oz>0))return;const e={oz,ts:Date.now()};if(b){e.b=b.id;e.bn=b.name;e.part=part}push(e);toast(b?`Added ${part==='half'?'half of ':''}${b.name} (${oz} oz)`:`Added ${oz} oz of water`)}
-function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz?oz+' oz water':'counts as 0 oz water'})`)}
+function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz>0?oz+' oz water':oz<0?'takes away '+(-oz)+' oz':'counts as 0 oz water'})`)}
 // undo takes back the drink just added, even if an older entry's time was changed since
 function undoLast(){const d=today();if(!d.entries.length)return;const i=d.entries.indexOf(lastAdded);d.entries.splice(i>=0?i:d.entries.length-1,1);lastAdded=null;save();render();$('toast').classList.remove('on')}
 
@@ -1406,7 +1411,7 @@ function drawSheet(){
       (v==='cf'?'<p class="hint">Lemon-lime, root beer, orange, ginger ale and cream soda have no caffeine to begin with.</p>':'')}
   else if(c.id==='alc'){const g=[...new Set(list.map(d=>d.grp))];
     body=g.map(n=>`<h3>${n}</h3><div class="chips">${list.filter(d=>d.grp===n).map(d=>sheetChip(d)).join('')}</div>`).join('')+
-      '<p class="hint">Alcohol makes you pee more, so stronger drinks count for less. Cocktails assume a typical recipe.</p>'}
+      '<p class="hint">Alcohol makes you pee a little more, so stronger drinks count for less. Cocktails assume a typical recipe.</p>'}
   else body=`<div class="chips">${list.map(d=>sheetChip(d)).join('')}</div>`;
   $('dsMod').innerHTML=mod;$('dsMod').hidden=!mod;$('dsBody').innerHTML=body}
 function openSheet(cat){dCat=cat;drawSheet();const s=$('dSheet');
@@ -1866,7 +1871,7 @@ $('bkFile').addEventListener('change',async e=>{
       const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};
       // an entry whose time was changed keeps its first time in ts0, so match on either
       const seen=new Set();cur.entries.forEach(x=>{seen.add(x.ts+':'+x.oz);if(x.ts0!=null)seen.add(x.ts0+':'+x.oz)});
-      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0)&&!(oz===0&&x.drink&&DMAP[x.drink]))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(Number(x.ts0))ent.ts0=Number(x.ts0);if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}
+      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0)&&!(Number.isFinite(oz)&&x.drink&&DMAP[x.drink]))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(Number(x.ts0))ent.ts0=Number(x.ts0);if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}
         if(seen.has(ent.ts+':'+ent.oz)||(ent.ts0!=null&&seen.has(ent.ts0+':'+ent.oz)))return;cur.entries.push(ent);seen.add(ent.ts+':'+ent.oz)});
       cur.entries.sort((a,b)=>a.ts-b.ts);
       // workouts merge by ts; a day that gains one gets its workout goal
