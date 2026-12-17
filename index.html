@@ -237,6 +237,7 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
       <div class="sub" id="bottles">0 of 5 bottles</div>
       <div class="status" id="status">Let's get started</div>
       <div class="caf" id="caf" hidden></div>
+      <div class="caf" id="alc" hidden></div>
       <div class="mode" role="group" aria-label="Day type">
         <button id="mTrain" aria-pressed="true">Training day</button>
         <button id="mRest" aria-pressed="false">Rest day</button>
@@ -742,6 +743,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'iron-canteen',label:'Iron Canteen',mount:'newsPanel',used:()=>localStorage.getItem('ironcanteen')!==null,
  list:[
+ {"id":"2026-12-17c","items":["On days you log alcohol, Today shows how many standard drinks you've had, under the caffeine line."]},
  {"id":"2026-12-17b","items":["Alcohol now counts closer to what studies of everyday drinking found: beer about 88%, wine about 70%, a shot about 5%. See How drinks are counted in Settings."]},
  {"id":"2026-12-17","items":["Other drinks on Today is now sorted into groups. Tap one, like Coffee drinks or Soda, to pick the exact drink.","Many more drinks: lattes, espresso, cold brew, decaf, diet, zero and caffeine-free sodas, smoothies, protein shakes and more.","New Alcohol group with beer, wine, spirits and cocktails. Alcohol counts for a little less water the stronger it is.","Your recent drinks show above the groups for one-tap logging.","Every drink shows how much of it counts as water. See How drinks are counted in Settings."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works in Settings: every feature explained, with Show me buttons."]},
@@ -996,6 +998,13 @@ IronTour.init({app:'iron-canteen',label:"Iron Canteen",tabSel:"button[data-tab=\
 "x": "Shows today's caffeine from your drinks once you've had some, against a suggested daily max.",
 "tab": "today",
 "sel": "#caf",
+"open": true
+},
+{
+"t": "Alcohol today",
+"x": "On days you log alcohol, shows how many standard drinks you've had. A standard drink is a 12 oz beer, 5 oz of wine or a 1.5 oz shot. Past 3, it reminds you to drink extra water.",
+"tab": "today",
+"sel": "#alc",
 "open": true
 }
 ]
@@ -1360,6 +1369,10 @@ function render(){
   const caf=d.entries.reduce((a,e)=>a+(Number(e.caf)||0),0),ce=$('caf');
   ce.hidden=!caf;ce.className='caf'+(caf>400?' hi':'');
   ce.textContent=`Caffeine today: about ${caf} mg`+(caf>400?' (over the 400 mg a day the FDA suggests)':' of 400 mg suggested max');
+  // alcohol: standard drinks (14 g) from what was actually drunk (raw); the hydration studies tested 1 to 3
+  const std=r1(d.entries.reduce((a,e)=>{const dr=e.drink&&DMAP[e.drink];return a+(dr&&dr.abv?stdOf(dr,Number(e.raw)||0):0)},0)),ae=$('alc');
+  ae.hidden=!(std>0);ae.className='caf'+(std>3?' hi':'');
+  ae.textContent=`Alcohol today: about ${std} standard drink${std===1?'':'s'}`+(std>3?' (past what the hydration numbers are based on, so drink extra water)':'');
 
   // log
   const tk=key(now),L=d.entries.map((e,i)=>({e,i})).sort((a,b)=>b.e.ts-a.e.ts);
