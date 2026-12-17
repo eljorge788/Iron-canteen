@@ -66,6 +66,19 @@ h2{font-size:21px;margin:0 0 10px;font-weight:500}
 .chips button small{font-weight:500;color:var(--mute);font-size:13px}
 .chips button[aria-pressed=true]{border-color:var(--aqua);background:color-mix(in srgb,var(--aqua) 14%,var(--card))}
 .note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.recent{align-items:stretch}
+.recent .rlab{flex:none;align-self:center;font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:min(720px,100%);max-height:85vh;border-radius:20px 20px 0 0;background:var(--card);color:var(--ink);overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+dialog.sheet::backdrop{background:rgba(0,0,0,.5)}
+.sh-head{position:sticky;top:0;z-index:1;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+.sh-head h2{margin:0}
+.sh-head button{min-height:40px;padding:4px 14px;font-size:15px}
+.sh-in{padding:12px 16px 20px}
+.sh-mod{margin-bottom:12px}
+.sh-mod .seg button{flex:1 1 auto}
+.sh-in h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:16px 0 6px;font-weight:600}
+.sh-in h3:first-child{margin-top:0}
+.sh-in .hint{margin-top:10px}
 .sched,.log{list-style:none;margin:0;padding:0}
 .sched li{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .sched li:last-child,.log li:last-child{border:0}
@@ -272,12 +285,17 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
   <section class="band">
     <div class="card">
       <h2>Other drinks</h2>
-      <div class="chips" id="chips" role="group" aria-label="Drink type"></div>
+      <div class="bpick recent" id="dRecent" role="group" aria-label="Recent drinks" hidden></div>
+      <div class="chips" id="chips" role="group" aria-label="Drink groups"></div>
       <form class="row" id="drinkForm">
         <input id="dOz" type="number" inputmode="decimal" min="1" max="64" step="any" aria-label="Drink size in ounces">
         <button type="submit" class="go">Add drink</button>
       </form>
       <p class="note" id="dInfo"></p>
+      <dialog class="sheet" id="dSheet" aria-labelledby="dsT">
+        <div class="sh-head"><h2 id="dsT">Drinks</h2><button type="button" id="dsX" aria-label="Close">Close</button></div>
+        <div class="sh-in"><div class="sh-mod" id="dsMod"></div><div id="dsBody"></div></div>
+      </dialog>
     </div>
   </section>
 
@@ -466,8 +484,10 @@ body{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
     <details class="set" id="drinkNotes">
       <summary>How drinks are counted</summary>
       <div class="setb">
-        <p class="note" style="margin-top:0">Most drinks hydrate about the same as water, so they count 1:1. In a study comparing 13 drinks (Maughan et al., 2016), cola, diet cola, coffee, tea, juice, sparkling water and sports drinks led to about the same urine output as water. Milk held on to more.</p>
-        <p class="note">High-caffeine energy drinks held on to a little less fluid than water in a 2025 study (Millard-Stafford et al.), so they count at 90%. No normal drink takes water away from your total.</p>
+        <p class="note" style="margin-top:0">Each drink shows how much of it counts as water. Most drinks hydrate about the same as water, so they count 1:1. In a study comparing 13 drinks (Maughan et al., 2016), cola, diet cola, coffee, tea, juice, sparkling water and sports drinks led to about the same urine output as water, and milk held on to more. Sugar and normal amounts of caffeine didn't change that, so regular and diet soda count the same, and so do regular and decaf coffee.</p>
+        <p class="note"><b>Big caffeine doses:</b> energy drinks, pre-workout and cold brew count at 90%. High-caffeine energy drinks held on to a little less fluid than water in a 2025 study (Millard-Stafford et al.).</p>
+        <p class="note"><b>Thick, sugary drinks:</b> smoothies (85%), frappés (80%) and milkshakes (75%) are partly food, so only their water part counts.</p>
+        <p class="note"><b>Alcohol</b> makes your kidneys let go of more water, about 10 mL for each gram of alcohol. So beer counts for about 60%, light beer about 67%, mixed drinks 20 to 40%, and wine, spirits and strong cocktails count for nothing. They never take water away from your total, even though a strong drink can cost you a little more than it adds. Cocktails assume a typical recipe. A standard drink is 14 g of alcohol: 12 oz of beer, 5 oz of wine or 1.5 oz of spirits.</p>
         <p class="note">Caffeine amounts are typical values and vary by brand. The FDA suggests most healthy adults stay under 400 mg a day.</p>
       </div>
     </details>
@@ -721,6 +741,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'iron-canteen',label:'Iron Canteen',mount:'newsPanel',used:()=>localStorage.getItem('ironcanteen')!==null,
  list:[
+ {"id":"2026-12-17","items":["Other drinks on Today is now sorted into groups. Tap one, like Coffee drinks or Soda, to pick the exact drink.","Many more drinks: lattes, espresso, cold brew, decaf, diet, zero and caffeine-free sodas, smoothies, protein shakes and more.","New Alcohol group with beer, wine, spirits and cocktails. Alcohol counts for less water, and strong drinks count for none.","Your recent drinks show above the groups for one-tap logging.","Every drink shows how much of it counts as water. See How drinks are counted in Settings."]},
  {"id":"2026-12-08b","items":["A quick guided tour, plus How it works in Settings: every feature explained, with Show me buttons."]},
  {
   "id": "2026-12-08",
@@ -850,7 +871,7 @@ IronTour.init({app:'iron-canteen',label:"Iron Canteen",tabSel:"button[data-tab=\
 "tab": "today",
 "sel": "#chips",
 "t": "Other drinks",
-"x": "Coffee, tea, milk and more count too. Each is credited by how well it hydrates, and caffeine is tracked."
+"x": "Pick a group like Coffee drinks or Soda, then the exact drink. Each is credited by how well it hydrates, and caffeine is tracked."
 },
 {
 "tab": "today",
@@ -916,14 +937,14 @@ IronTour.init({app:'iron-canteen',label:"Iron Canteen",tabSel:"button[data-tab=\
 },
 {
 "t": "Other drinks",
-"x": "Pick a drink, change the size if you need to, and add it. It's credited by how well it hydrates, and caffeine is counted.",
+"x": "Tap a group (Coffee drinks, Soda, Alcohol and more), pick the drink, change the size if you need to, and add it. Coffee has a Decaf switch and Soda a Regular, Diet, Zero or Caffeine-free switch. Your recent drinks show above the groups for one tap.",
 "tab": "today",
 "sel": "#chips",
 "open": true
 },
 {
 "t": "How drinks are counted",
-"x": "Why coffee and tea count as water, milk counts a little more, and energy drinks a little less.",
+"x": "Why most drinks count 1:1, big caffeine doses and thick shakes count a little less, and alcohol counts less or not at all.",
 "tab": "set",
 "sel": "#drinkNotes",
 "open": true
@@ -1178,29 +1199,107 @@ const parseHM=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return{h:h
 const fmtHM=s=>{const {h,m}=parseHM(s);const d=new Date();d.setHours(h,m,0,0);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const applyTheme=()=>{const t=S.set.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};
 
-/* ---------- drinks ---------- */
-// f = share counted as water; caf = mg caffeine per oz (typical; varies by brand)
-const DRINKS=[
-  {id:'energy',name:'Energy drink',sub:'Monster, etc.',size:16,f:.9,caf:10,why:'High-caffeine energy drinks held on to a little less fluid than water in testing, so 90% counts.'},
-  {id:'energy0',name:'Zero-sugar energy',sub:'Monster Ultra, etc.',size:16,f:.9,caf:9.4,why:'Same caffeine effect as regular energy drinks, so 90% counts.'},
-  {id:'sparkling',name:'Sparkling water',sub:'LaCroix, Topo Chico',size:12,f:1,caf:0,why:'Hydrates the same as still water, so all of it counts.'},
-  {id:'soda',name:'Soda',sub:'Coke, Dr Pepper',size:12,f:1,caf:2.8,why:'Cola hydrated about the same as water in testing. The sugar is the bigger concern.'},
-  {id:'diet',name:'Diet soda',sub:'Diet Coke, Coke Zero',size:12,f:1,caf:3.8,why:'Diet cola hydrated about the same as water in testing.'},
-  {id:'coffee',name:'Coffee',sub:'brewed',size:12,f:1,caf:12,why:'Normal amounts of coffee hydrate about the same as water. Very large doses of caffeine at once can raise urine output.'},
-  {id:'tea',name:'Tea',sub:'hot or iced',size:12,f:1,caf:5.9,why:'Tea hydrated about the same as water in testing.'},
-  {id:'sports',name:'Sports drink',sub:'Gatorade, Powerade',size:20,f:1,caf:0,why:'Hydrates at least as well as water.'},
-  {id:'milk',name:'Milk / protein shake',sub:'',size:12,f:1,caf:0,why:'Milk held on to more fluid than water in testing. It counts 1:1 to keep things simple.'},
-  {id:'juice',name:'Juice',sub:'',size:8,f:1,caf:0,why:'Orange juice hydrated about the same as water in testing.'}
+/* ---------- drinks ----------
+   f = share counted as water; caf = mg caffeine per oz (typical; varies by brand); abv = alcohol by volume (typical recipe).
+   Rules (How drinks are counted in Settings says the same in plain words):
+   - Thin drinks count 1:1: Maughan 2016 (BHI) found cola, diet cola, coffee, tea, juice, sparkling water and sports drinks
+     no different from water; milk better (kept at 1:1). Sugar and normal caffeine don't lower the credit.
+   - Drinks built around a big caffeine dose (energy, pre-workout, cold brew) count 0.9 (Millard-Stafford 2025: about 0.92).
+   - Thick blended drinks are partly food, so only their water part counts: smoothie 0.85, frappé 0.8, milkshake 0.75.
+   - Alcohol: about 10 mL extra urine per gram (Eggleton 1942), so f = 1 - 7.9 x abv, never below 0.
+   Ids are permanent: old entries refer to them. 'soda' and 'diet' are regular and diet cola. */
+const CATS=[
+  {id:'coffee',name:'Coffee drinks',sub:'Latte, espresso, cold brew'},
+  {id:'tea',name:'Tea',sub:'Black, green, sweet, chai'},
+  {id:'soda',name:'Soda',sub:'Regular, diet, zero, caffeine-free'},
+  {id:'sport',name:'Sports & energy',sub:'Gatorade, electrolytes'},
+  {id:'water',name:'Water+',sub:'Sparkling, flavored, coconut'},
+  {id:'juice',name:'Juice & smoothies',sub:'OJ, lemonade, smoothies'},
+  {id:'milk',name:'Milk & shakes',sub:'Milk, protein, cocoa'},
+  {id:'alc',name:'Alcohol',sub:'Beer, wine, spirits, cocktails'},
+  {id:'other',name:'Other',sub:'Kombucha, broth, anything'}
 ];
+const CMAP=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const W={same:'Hydrates about the same as water in testing, so all of it counts.',
+  caf:"Normal amounts of caffeine don't change how well a drink hydrates, so all of it counts.",
+  big:'A big dose of caffeine at once raises urine a little (energy drinks tested at about 92% of water), so 90% counts.',
+  sug:'Sugary drinks like cola hydrated about the same as water in testing, so all of it counts. The sugar is the bigger concern.',
+  diet:'Diet cola hydrated about the same as water in testing, so all of it counts.',
+  salt:'The salt helps your body hold on to fluid, so it hydrates at least as well as water.'};
+const alcF=abv=>Math.max(0,Math.round((1-7.9*abv)*100)/100);
+const DRINKS=[];
+const D=(cat,id,name,sub,size,caf,f,why,x)=>DRINKS.push(Object.assign({cat,id,name,sub,size,caf,f,why},x||{}));
+// coffee, each with a decaf twin (id + '_d') reached by the Decaf switch
+[['coffee','Brewed coffee','drip, hot',12,12,1],['espresso','Espresso','double shot',2,63,1],['americano','Americano','',12,12.5,1],
+ ['latte','Latte','hot or iced',16,9.4,1],['cappuccino','Cappuccino','',12,10.5,1],['mocha','Mocha','',16,11,1],
+ ['macchiato','Caramel macchiato','',16,9.4,1],['icedcoffee','Iced coffee','',16,10.3,1],['coldbrew','Cold brew','',16,12.8,.9],
+ ['frappe','Frappé','blended, Frappuccino',16,6,.8]].forEach(([id,n,sub,size,caf,f])=>{
+  const why=f===.8?'Blended with ice, milk and syrup, it is partly food, so only its water part, about 80%, counts.':f<1?W.big:W.caf;
+  D('coffee',id,n,sub,size,caf,f,why);
+  D('coffee',id+'_d','Decaf '+n.toLowerCase(),sub,size,Math.round(caf*.04*10)/10,f===.8?.8:1,f===.8?why:'Decaf hydrates about the same as water, so all of it counts.',{dec:id});
+});
+D('tea','tea','Black tea','hot or iced',12,5.9,1,'Tea hydrated about the same as water in testing.');
+D('tea','greentea','Green tea','',12,3.5,1,W.caf);
+D('tea','herbal','Herbal tea','no caffeine',12,0,1,W.same);
+D('tea','sweettea','Sweet tea','',16,3,1,W.sug);
+D('tea','icedtea','Unsweet iced tea','',16,3,1,W.same);
+D('tea','chai','Chai latte','',16,6,1,W.caf);
+D('tea','matcha','Matcha latte','',16,5,1,W.caf);
+// soda: flavor x version. caf = mg/oz for regular, diet, zero; flavors with none have no caffeine-free version
+const SVER=[['r','Regular'],['d','Diet'],['z','Zero'],['cf','Caffeine-free']];
+const SFLAV=[['cola','Cola','Cola','Coke, Pepsi',[2.8,3.8,2.8]],['pepper','Pepper','Pepper soda','Dr Pepper',[3.4,3.4,3.4]],
+ ['citrus','Citrus','Citrus soda','Mountain Dew',[4.5,4.5,5.7]],['lemonlime','Lemon-lime','Lemon-lime soda','Sprite, 7UP',null],
+ ['rootbeer','Root beer','Root beer','A&W, Mug',null],['orange','Orange','Orange soda','Fanta, Crush',null],
+ ['ginger','Ginger ale','Ginger ale','Canada Dry',null],['cream','Cream soda','Cream soda','A&W',null]];
+const sodaId=(k,v)=>k==='cola'&&v==='r'?'soda':k==='cola'&&v==='d'?'diet':`s_${k}_${v}`;
+SFLAV.forEach(([k,short,full,sub,caf])=>SVER.forEach(([v,vn],i)=>{if(v==='cf'&&!caf)return;
+  D('soda',sodaId(k,v),v==='r'?full:vn+' '+full.toLowerCase(),sub,12,caf&&v!=='cf'?caf[i]:0,1,v==='r'?W.sug:v==='cf'?'Soda hydrated about the same as water in testing, so all of it counts. The sugar is the bigger concern.':W.diet,{fl:k,short,ver:v})}));
+D('sport','sports','Sports drink','Gatorade, Powerade',20,0,1,'Hydrates at least as well as water.');
+D('sport','sports0','Zero sports drink','Gatorade Zero',20,0,1,'Hydrates at least as well as water.');
+D('sport','electro','Electrolyte mix','LMNT, Liquid I.V.',16,0,1,W.salt);
+D('sport','energy','Energy drink','Monster, etc.',16,10,.9,'High-caffeine energy drinks held on to a little less fluid than water in testing, so 90% counts.');
+D('sport','energy0','Zero-sugar energy','Monster Ultra, etc.',16,9.4,.9,'Same caffeine effect as regular energy drinks, so 90% counts.');
+D('sport','preworkout','Pre-workout','mixed drink',12,20,.9,W.big);
+D('water','sparkling','Sparkling water','LaCroix, Topo Chico',12,0,1,'Hydrates the same as still water, so all of it counts.');
+D('water','flavwater','Flavored water','Propel, infused',16,0,1,W.same);
+D('water','coconut','Coconut water','',11,0,1,'Hydrates at least as well as water.');
+D('juice','juice','Juice','orange, apple',8,0,1,'Orange juice hydrated about the same as water in testing.');
+D('juice','lemonade','Lemonade','',12,0,1,W.sug);
+D('juice','punch','Fruit punch','',8,0,1,W.sug);
+D('juice','vegjuice','Vegetable juice','V8',8,0,1,W.same);
+D('juice','smoothie','Smoothie','',16,0,.85,'Blended fruit is partly food, so only its water part, about 85%, counts.');
+D('milk','milk','Milk','dairy',12,0,1,'Milk held on to more fluid than water in testing. It counts 1:1 to keep things simple.');
+D('milk','chocmilk','Chocolate milk','',12,.4,1,'Milk held on to more fluid than water in testing. It counts 1:1 to keep things simple.');
+D('milk','plantmilk','Plant milk','almond, oat, soy',12,0,1,W.same);
+D('milk','protein','Protein shake','ready-to-drink',12,0,1,'Milk-based shakes hydrate about like milk, so all of it counts.');
+D('milk','milkshake','Milkshake','',16,0,.75,'Thick and sugary: much of it is ice cream, so only its water part, about 75%, counts.');
+D('milk','cocoa','Hot chocolate','',12,.6,1,W.same);
+// alcohol, grouped in the pop-up
+[['Beer',[['nabeer','Non-alcoholic beer','',12,.005],['lightbeer','Light beer','Bud Light, Michelob Ultra',12,.042],['beer','Beer','lager, regular',12,.05],['craftbeer','Craft beer / IPA','',12,.07]]],
+ ['Seltzer & cider',[['seltzer','Hard seltzer','White Claw, Truly',12,.05],['cider','Hard cider','',12,.055]]],
+ ['Wine',[['redwine','Red wine','',5,.135],['whitewine','White wine','',5,.12],['rose','Rosé','',5,.12],['sparkwine','Sparkling wine','Champagne, prosecco',5,.12]]],
+ ['Spirits',[['whiskey','Whiskey','bourbon, Scotch',1.5,.4],['vodka','Vodka','',1.5,.4],['tequila','Tequila','',1.5,.4],['rum','Rum','',1.5,.4],['gin','Gin','',1.5,.4]]],
+ ['Cocktails',[['rumcoke','Rum & Coke','',8,.075,2.3],['vodkasoda','Vodka soda','',8,.075],['gintonic','Gin & tonic','',8,.075],['whiskeyginger','Whiskey & ginger','',8,.075],
+   ['margarita','Margarita','',6,.15],['mojito','Mojito','',8,.1],['mule','Moscow mule','',8,.1],['bloodymary','Bloody Mary','',8,.075],['mimosa','Mimosa','',6,.06],
+   ['pinacolada','Piña colada','',8,.1],['oldfashioned','Old fashioned','',3,.3],['martini','Martini','',3,.3],['longisland','Long Island iced tea','',10,.2,1]]]
+].forEach(([grp,list])=>list.forEach(([id,n,sub,size,abv,caf])=>{const f=alcF(abv),p=Math.round(abv*1000)/10;
+  D('alc',id,n,sub,size,caf||0,f,f>0?`Alcohol makes you pee more, about 10 mL for each gram. At about ${p}% alcohol, ${Math.round(f*100)}% of it counts.`:
+    `At about ${p}% alcohol, the extra urine cancels out the drink (or more), so it counts as 0 oz. It never takes water away from your total.`,{grp,abv})}));
+D('other','kombucha','Kombucha','',12,1,1,"Hydrates about like tea. Its trace of alcohol doesn't matter.");
+D('other','broth','Broth or soup','',12,0,1,'Salty broth helps your body hold on to fluid, so all of it counts.');
+D('other','other','Something else','any other drink',12,0,1,'Most drinks hydrate about the same as water, so all of it counts.');
 const DMAP=Object.fromEntries(DRINKS.map(d=>[d.id,d]));
-let sel=DRINKS[0];
+let sel=DMAP.coffee;
+const pctOf=d=>Math.round(d.f*100)+'%';
+// standard drinks: 14 g of alcohol (0.789 g/mL, 29.57 mL/oz)
+const stdOf=(d,oz)=>d.abv?oz*29.57*d.abv*.789/14:0;
 
 /* ---------- actions ---------- */
 let toastTimer=null,lastAdded=null;
 function toast(txt,undo=true){$('toastT').textContent=txt;$('toastU').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 function addWater(oz,b,part){oz=r1(oz);if(!(oz>0))return;const e={oz,ts:Date.now()};if(b){e.b=b.id;e.bn=b.name;e.part=part}push(e);toast(b?`Added ${part==='half'?'half of ':''}${b.name} (${oz} oz)`:`Added ${oz} oz of water`)}
-function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz} oz water)`)}
+function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz?oz+' oz water':'counts as 0 oz water'})`)}
 // undo takes back the drink just added, even if an older entry's time was changed since
 function undoLast(){const d=today();if(!d.entries.length)return;const i=d.entries.indexOf(lastAdded);d.entries.splice(i>=0?i:d.entries.length-1,1);lastAdded=null;save();render();$('toast').classList.remove('on')}
 
@@ -1270,17 +1369,57 @@ function render(){
   $('sAvg').textContent=past.length?Math.round(past.reduce((a,x)=>a+x.v,0)/past.length):Math.round(t);
   $('sHit').textContent=days.filter(x=>x.v>=x.gg).length+'/7';
   $('sStreak').textContent=curStreak();
-  drawDays();checkAch();if(tab==='awards')drawAwards();
+  drawDays();drawRecent();checkAch();if(tab==='awards')drawAwards();
 }
 
-/* ---------- drinks UI ---------- */
+/* ---------- drinks UI ----------
+   #chips holds the group buttons; tapping one opens the #dSheet pop-up with that group's drinks.
+   Coffee has a Regular/Decaf switch and Soda a Regular/Diet/Zero/Caffeine-free switch above the list.
+   #dRecent offers the last few drinks logged for one-tap picking. */
+let dMod={coffee:'reg',soda:'r'},dCat=null;
 function showDrink(){
-  const oz=parseFloat($('dOz').value)||0;
-  $('dInfo').textContent=`${oz||'—'} oz counts as ${oz?r1(oz*sel.f):'—'} oz of water${sel.caf?` · about ${Math.round(oz*sel.caf)} mg caffeine`:''}. ${sel.why}`;
-  [...$('chips').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===sel.id));
+  const oz=parseFloat($('dOz').value)||0,cw=oz?r1(oz*sel.f):'—',st=stdOf(sel,oz);
+  $('dInfo').textContent=`${sel.name}: ${oz||'—'} oz counts as ${cw} oz of water (${pctOf(sel)})${sel.caf?` · about ${Math.round(oz*sel.caf)} mg caffeine`:''}${st?` · about ${r1(st)} standard drink${r1(st)===1?'':'s'}`:''}. ${sel.why}`;
+  drawCats();drawRecent();
 }
-$('chips').innerHTML=DRINKS.map(d=>`<button type="button" data-d="${d.id}" aria-pressed="false"><span>${d.name}</span><small>${d.sub?d.sub+' · ':''}${d.size} oz</small></button>`).join('');
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;sel=DMAP[b.dataset.d];$('dOz').value=sel.size;showDrink()});
+function drawCats(){
+  $('chips').innerHTML=CATS.map(c=>{const on=sel.cat===c.id;
+    return `<button type="button" data-c="${c.id}" aria-pressed="${on}" aria-haspopup="dialog"><span>${c.name}</span><small>${on?`${sel.name} · ${$('dOz').value||sel.size} oz`:c.sub}</small></button>`}).join('')}
+function drawRecent(){
+  const ids=[],cut=Date.now()-30*864e5;
+  Object.keys(S.days).sort().reverse().some(k=>{const es=S.days[k].entries||[];
+    for(let i=es.length-1;i>=0;i--){const e=es[i];if(e.ts<cut)return true;if(e.drink&&DMAP[e.drink]&&!ids.includes(e.drink))ids.push(e.drink);if(ids.length>=5)return true}return false});
+  const r=$('dRecent');r.hidden=!ids.length;
+  r.innerHTML=ids.length?`<span class="rlab">Recent</span>`+ids.map(id=>{const d=DMAP[id];return `<button type="button" data-pick="${id}" aria-pressed="${d===sel}"><span>${d.name}</span><small>${d.size} oz · ${pctOf(d)}</small></button>`}).join(''):''}
+function pickDrink(id){const d=DMAP[id];if(!d)return;sel=d;$('dOz').value=d.size;
+  if(d.cat==='coffee')dMod.coffee=d.dec?'decaf':'reg';if(d.cat==='soda')dMod.soda=d.ver;showDrink()}
+function sheetChip(d,label){return `<button type="button" data-pick="${d.id}" aria-pressed="${d===sel}"><span>${label||d.name}</span><small>${d.sub?d.sub+' · ':''}${d.size} oz · ${pctOf(d)}</small></button>`}
+function drawSheet(){
+  const c=CMAP[dCat];if(!c)return;$('dsT').textContent=c.name;let mod='',body='';
+  const list=DRINKS.filter(d=>d.cat===c.id);
+  if(c.id==='coffee'){const v=dMod.coffee;
+    mod=`<div class="seg" role="group" aria-label="Caffeine">${[['reg','Regular'],['decaf','Decaf']].map(([k,t])=>`<button type="button" data-m="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`;
+    body=`<div class="chips">${list.filter(d=>v==='decaf'?d.dec:!d.dec).map(d=>sheetChip(d,v==='decaf'?DMAP[d.dec].name:d.name)).join('')}</div>`}
+  else if(c.id==='soda'){const v=dMod.soda;
+    mod=`<div class="seg" role="group" aria-label="Soda version">${SVER.map(([k,t])=>`<button type="button" data-m="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`;
+    body=`<div class="chips">${SFLAV.map(([k,short])=>{const d=DMAP[sodaId(k,v)]||DMAP[sodaId(k,'r')];return sheetChip(d,short)}).join('')}</div>`+
+      (v==='cf'?'<p class="hint">Lemon-lime, root beer, orange, ginger ale and cream soda have no caffeine to begin with.</p>':'')}
+  else if(c.id==='alc'){const g=[...new Set(list.map(d=>d.grp))];
+    body=g.map(n=>`<h3>${n}</h3><div class="chips">${list.filter(d=>d.grp===n).map(d=>sheetChip(d)).join('')}</div>`).join('')+
+      '<p class="hint">Alcohol makes you pee more, so stronger drinks count for less. Cocktails assume a typical recipe.</p>'}
+  else body=`<div class="chips">${list.map(d=>sheetChip(d)).join('')}</div>`;
+  $('dsMod').innerHTML=mod;$('dsMod').hidden=!mod;$('dsBody').innerHTML=body}
+function openSheet(cat){dCat=cat;drawSheet();const s=$('dSheet');
+  if(typeof s.showModal==='function'){if(!s.open)s.showModal()}else s.setAttribute('open','');s.scrollTop=0}
+function closeSheet(){const s=$('dSheet');if(typeof s.close==='function'&&s.open)s.close();else s.removeAttribute('open');dCat=null}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)openSheet(b.dataset.c)});
+$('dRecent').addEventListener('click',e=>{const b=e.target.closest('button[data-pick]');if(b)pickDrink(b.dataset.pick)});
+$('dSheet').addEventListener('click',e=>{
+  if(e.target===$('dSheet')){closeSheet();return} // tap on the dimmed backdrop
+  const m=e.target.closest('button[data-m]');if(m){if(dCat==='coffee')dMod.coffee=m.dataset.m;else dMod.soda=m.dataset.m;drawSheet();return}
+  const b=e.target.closest('button[data-pick]');if(b){pickDrink(b.dataset.pick);closeSheet()}});
+$('dsX').addEventListener('click',closeSheet);
+$('dSheet').addEventListener('close',()=>{dCat=null});
 $('dOz').value=sel.size;$('dOz').addEventListener('input',showDrink);
 $('drinkForm').addEventListener('submit',e=>{e.preventDefault();addDrink(parseFloat($('dOz').value))});
 
@@ -1609,7 +1748,7 @@ $('days').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.datas
 /* ---------- add a missed drink ---------- */
 function fillMiss(){
   const w=$('mWhat'),cur=w.value;
-  w.innerHTML=`<option value="water">Water</option>`+S.set.bottles.map(b=>`<option value="b:${esc(b.id)}:full">${esc(b.name)}, full</option><option value="b:${esc(b.id)}:half">${esc(b.name)}, half</option>`).join('')+DRINKS.map(d=>`<option value="d:${d.id}">${d.name}</option>`).join('');
+  w.innerHTML=`<option value="water">Water</option>`+S.set.bottles.map(b=>`<option value="b:${esc(b.id)}:full">${esc(b.name)}, full</option><option value="b:${esc(b.id)}:half">${esc(b.name)}, half</option>`).join('')+CATS.map(c=>`<optgroup label="${c.name}">${DRINKS.filter(d=>d.cat===c.id).map(d=>`<option value="d:${d.id}">${d.name}</option>`).join('')}</optgroup>`).join('');
   if([...w.options].some(o=>o.value===cur))w.value=cur;else w.value=S.set.bottles.length?`b:${S.set.defB}:full`:'water';
   const tk=key(new Date());$('mDay').max=tk;if(!$('mDay').value||$('mDay').value>tk)$('mDay').value=tk;
   if(!$('mTime').value)$('mTime').value=hm(Date.now());
@@ -1727,7 +1866,7 @@ $('bkFile').addEventListener('change',async e=>{
       const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};
       // an entry whose time was changed keeps its first time in ts0, so match on either
       const seen=new Set();cur.entries.forEach(x=>{seen.add(x.ts+':'+x.oz);if(x.ts0!=null)seen.add(x.ts0+':'+x.oz)});
-      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(Number(x.ts0))ent.ts0=Number(x.ts0);if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}
+      d.entries.forEach(x=>{const oz=Number(x.oz);if(!(oz>0)&&!(oz===0&&x.drink&&DMAP[x.drink]))return;const ent={oz:r1(oz),ts:Number(x.ts)||0};if(Number(x.ts0))ent.ts0=Number(x.ts0);if(x.drink&&DMAP[x.drink]){ent.drink=x.drink;ent.raw=Number(x.raw)||0;ent.caf=Number(x.caf)||0}else if(x.b){ent.b=String(x.b).slice(0,20);if(x.bn)ent.bn=String(x.bn).slice(0,30);ent.part=x.part==='half'?'half':'full'}
         if(seen.has(ent.ts+':'+ent.oz)||(ent.ts0!=null&&seen.has(ent.ts0+':'+ent.oz)))return;cur.entries.push(ent);seen.add(ent.ts+':'+ent.oz)});
       cur.entries.sort((a,b)=>a.ts-b.ts);
       // workouts merge by ts; a day that gains one gets its workout goal
