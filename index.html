@@ -615,6 +615,34 @@ const IronBackup=(()=>{
 })();
 /* ==== end IronBackup ==== */
 
+/* ==== IronSafe: never pretend a save worked (shared by Arc & Iron, Iron Canteen, Iron Soul; keep the three copies the same) ====
+   fail(): the phone refused a save: a red bar stays up until a save works (ok()); Try again calls the app's retry().
+   setAside(key, raw): saved data that can't be read is copied to <key>-damaged before anything can overwrite it; damaged(key)
+   then shows a bar that leads to the automatic copies until it is dismissed (localStorage `safe-<key>`). */
+const IronSafe=(()=>{
+  let bar=null,failing=false,C={retry(){},open(){}},dam=null;
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  function draw(){if(!document.body){document.addEventListener('DOMContentLoaded',draw,{once:true});return}
+    if(!failing&&!dam){if(bar)bar.hidden=true;return}
+    if(!bar){bar=document.createElement('div');bar.className='sf-bar';bar.setAttribute('role','alert');document.body.appendChild(bar);
+      bar.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.safe;if(a==='retry')C.retry();if(a==='open')C.open();
+        if(a==='ok'){try{localStorage.setItem('safe-'+dam,String((get(dam+'-damaged')||'').length))}catch(x){}dam=null;draw()}})}
+    bar.hidden=false;
+    bar.innerHTML=failing?'<p><b>NOT saved.</b> This phone refused to store your latest changes, most likely because storage is full. Keep the app open, free up some space, then try again.</p><div><button type="button" data-safe="retry">Try again</button></div>'
+      :'<p><b>Your saved data could not be read.</b> The damaged copy was set aside. Restore an automatic copy from before today to get your history back.</p><div><button type="button" data-safe="open">Show the copies</button><button type="button" data-safe="ok">Dismiss</button></div>'}
+  function fail(){failing=true;draw()}
+  function ok(){if(failing){failing=false;draw()}}
+  function setAside(k,raw){try{if(raw)localStorage.setItem(k+'-damaged',raw)}catch(e){}}
+  function damaged(k){const d=get(k+'-damaged');if(d&&get('safe-'+k)!==String(d.length)){dam=k;draw()}}
+  if(!document.getElementById('sf-style')){const s=document.createElement('style');s.id='sf-style';s.textContent=
+    `.sf-bar{position:fixed;top:0;left:0;right:0;z-index:10001;background:#9B2C2C;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+    .sf-bar[hidden]{display:none}.sf-bar p{margin:0 auto 8px;max-width:640px}.sf-bar div{max-width:640px;margin:0 auto;display:flex;gap:8px}
+    .sf-bar button{font:inherit;font-weight:600;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid #fff;background:#fff;color:#7A1F1F;cursor:pointer}.sf-bar button+button{background:transparent;color:#fff}`;
+    (document.head||document.documentElement).appendChild(s)}
+  return{init:c=>{C=Object.assign(C,c)},fail,ok,setAside,damaged,failing:()=>failing};
+})();
+/* ==== end IronSafe ==== */
+
 IronBackup.init({app:'iron-canteen',label:'Iron Canteen',what:'water log and settings',mount:'ibPanel',
   own:k=>k==='ironcanteen',
   file:()=>bkData(),fileName:()=>'iron-canteen-backup-'+IronBackup._dayKey()+'.json',
@@ -743,6 +771,7 @@ const IronNews=(()=>{
 // What's new: add an entry at the top whenever a change users will notice ships (plain words, one line per change)
 IronNews.init({app:'iron-canteen',label:'Iron Canteen',mount:'newsPanel',used:()=>localStorage.getItem('ironcanteen')!==null,
  list:[
+ {"id":"2026-12-23","items":["If your phone refuses to save, usually because storage is full, a red bar now says so and lets you try again. Before, nothing told you.","If your saved data is ever damaged, it is set aside instead of being overwritten, and the app leads you to an automatic copy to restore.","Restoring an old backup file no longer replaces newer settings on a phone you're already using."]},
  {"id":"2026-12-17c","items":["On days you log alcohol, Today shows how many standard drinks you've had, under the caffeine line."]},
  {"id":"2026-12-17b","items":["Alcohol now counts closer to what studies of everyday drinking found: beer about 88%, wine about 70%, a shot about 5%. See How drinks are counted in Settings."]},
  {"id":"2026-12-17","items":["Other drinks on Today is now sorted into groups. Tap one, like Coffee drinks or Soda, to pick the exact drink.","Many more drinks: lattes, espresso, cold brew, decaf, diet, zero and caffeine-free sodas, smoothies, protein shakes and more.","New Alcohol group with beer, wine, spirits and cocktails. Alcohol counts for a little less water the stronger it is.","Your recent drinks show above the groups for one-tap logging.","Every drink shows how much of it counts as water. See How drinks are counted in Settings."]},
@@ -1164,7 +1193,8 @@ IronTour.init({app:'iron-canteen',label:"Iron Canteen",tabSel:"button[data-tab=\
 const KEY='ironcanteen';
 const DEF={v:1,days:{},set:{bottle:26,goalT:130,goalR:117,train:[1,2,3,4,5,6],times:['10:00','13:00','16:00','18:30','20:30'],theme:'auto'}};
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+{let raw=null;try{raw=localStorage.getItem(KEY);S=JSON.parse(raw||'null')}catch(e){S=null}
+  if(raw&&raw!=='null'&&(!S||typeof S!=='object'||Array.isArray(S))){IronSafe.setAside(KEY,raw);S=null}}   // set aside before the first save can overwrite it
 if(!S||typeof S!=='object')S={};
 S.v=1;S.days=S.days&&typeof S.days==='object'?S.days:{};
 S.set=Object.assign({},DEF.set,S.set||{});
@@ -1177,7 +1207,8 @@ const fixBottles=()=>{
   if(!S.set.bottles.some(b=>b.id===S.set.curB))S.set.curB=S.set.defB;
   S.set.bottle=S.set.bottles.find(b=>b.id===S.set.defB).oz};
 let storageOK=true;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;IronSafe.ok();return true}catch(e){storageOK=false;IronSafe.fail();return false}};
+IronSafe.init({retry:()=>save(),open(){showTab('set');const b=document.getElementById('ibPanel');for(let d=b&&b.closest('details');d;d=d.parentElement&&d.parentElement.closest('details'))d.open=true;IronBackup.render();if(b)setTimeout(()=>b.scrollIntoView({block:'start'}),60)}});IronSafe.damaged(KEY);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
 /* ---------- helpers ---------- */
@@ -1310,7 +1341,8 @@ const stdOf=(d,oz)=>d.abv?oz*29.57*d.abv*.789/14:0;
 
 /* ---------- actions ---------- */
 let toastTimer=null,lastAdded=null;
-function toast(txt,undo=true){$('toastT').textContent=txt;$('toastU').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+function toast(txt,undo=true){if(!storageOK){$('toast').classList.remove('on');return}   // the red bar says it wasn't saved; don't say it was
+  $('toastT').textContent=txt;$('toastU').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 function push(e){const d=today();d.entries.push(e);lastAdded=e;save();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
 function addWater(oz,b,part){oz=r1(oz);if(!(oz>0))return;const e={oz,ts:Date.now()};if(b){e.b=b.id;e.bn=b.name;e.part=part}push(e);toast(b?`Added ${part==='half'?'half of ':''}${b.name} (${oz} oz)`:`Added ${oz} oz of water`)}
 function addDrink(raw){raw=r1(raw);if(!(raw>0&&raw<=64))return;const oz=r1(raw*sel.f);push({oz,ts:Date.now(),drink:sel.id,raw,caf:Math.round(raw*sel.caf)});toast(`Added ${sel.name.toLowerCase()} (${oz>0?oz+' oz water':oz<0?'takes away '+(-oz)+' oz':'counts as 0 oz water'})`)}
@@ -1458,7 +1490,7 @@ function fillSettings(){
   $('sDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button type="button" data-wd="${i}" aria-pressed="${S.set.train.includes(i)}">${DN[i]}</button>`).join('');
   $('sTimes').innerHTML=S.set.times.map((t,i)=>`<label>Check-in ${i+1}<input type="time" data-ti="${i}" value="${/^\d\d:\d\d$/.test(t)?t:''}"></label>`).join('');
 }
-const flash=t=>{$('setMsg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('setMsg').textContent='',2500)};
+const flash=t=>{$('setMsg').textContent=storageOK?t:'NOT saved. See the message at the top.';clearTimeout(flash.t);flash.t=setTimeout(()=>$('setMsg').textContent='',2500)};
 function numSet(id,k,lo,hi){$(id).addEventListener('change',()=>{const v=parseFloat($(id).value);if(v>=lo&&v<=hi){S.set[k]=k==='bottle'?r1(v):Math.round(v);if(k==='goalT'&&S.set.dayGoal){S.set.dayGoal=null;flash('Saved. Every training day now uses this goal.')}else flash('Saved');if(k!=='bottle')refreshToday();save();marks();render()}else{$(id).value=S.set[k];flash(`Use a number from ${lo} to ${hi}`)}})}
 function drawBottles(){
   const one=S.set.bottles.length<2;
@@ -1577,7 +1609,7 @@ function drawCalc(){
   $('cUse').addEventListener('click',()=>{const r2=calc(P());if(r2.err)return;
     S.set.goalR=r2.rest;S.set.goalT=r2.goalT;S.set.dayGoal=r2.dayGoal;S.set.train=r2.train;
     refreshToday();
-    save();fillSettings();render();$('cMsg').textContent='Saved. New goals start today; past days keep theirs.'});
+    const kept=save();fillSettings();render();$('cMsg').textContent=kept?'Saved. New goals start today; past days keep theirs.':'NOT saved. See the message at the top.'});
 }
 function initCalc(){
   const p=P();
@@ -1880,6 +1912,10 @@ $('bkFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;const m=$('bkMsg');
   try{const j=JSON.parse(await f.text());if(j.app!=='iron-canteen'||!j.data||typeof j.data.days!=='object')throw 0;
     // merge: keep every entry from both, no duplicates
+    // settings: a phone that shares entries with the file (it made the file, and has gone on since) or has logged more keeps its own;
+    // the file only fills in what the phone doesn't have. A new phone takes the file's.
+    const stamps=days=>Object.values(days||{}).flatMap(d=>d&&Array.isArray(d.entries)?d.entries.map(x=>x.ts0||x.ts):[]);
+    const here=stamps(S.days),inFile=new Set(stamps(j.data.days)),mineWins=here.some(t=>inFile.has(t))||here.length>inFile.size;
     Object.entries(j.data.days).forEach(([k,d])=>{if(!/^\d{4}-\d\d-\d\d$/.test(k)||!d||!Array.isArray(d.entries))return;
       const cur=S.days[k]||{mode:d.mode==='rest'?'rest':'train',goal:Number(d.goal)||undefined,entries:[]};
       // an entry whose time was changed keeps its first time in ts0, so match on either
@@ -1891,11 +1927,11 @@ $('bkFile').addEventListener('change',async e=>{
       if(Array.isArray(d.work)&&d.work.length){const had=new Set((cur.work||[]).map(w=>w.ts)),add=d.work.filter(w=>w&&AMAP[w.act]&&Number(w.min)>0&&Number(w.oz)>=0&&!had.has(w.ts)).map(w=>({ts:Number(w.ts)||0,act:w.act,int:INT[w.int]?w.int:'mod',cond:COND[w.cond]?w.cond:'in',min:Math.round(Number(w.min)),oz:Math.round(Number(w.oz)),m:w.m?1:0}));
         if(add.length){if(!Array.isArray(cur.work)){cur.work=[];cur.base=Number(cur.base)||Number(d.base)||S.set.goalR}cur.work=cur.work.concat(add).sort((a,b)=>a.ts-b.ts);cur.mode='train';cur.goal=wkGoal(cur)}}
       S.days[k]=cur});
-    if(j.data.set){const mine=swTests().slice(),on=S.set.sweatOn;S.set=Object.assign({},S.set,j.data.set);
+    if(j.data.set){const mine=swTests().slice(),on=S.set.sweatOn;S.set=mineWins?Object.assign({},j.data.set,S.set):Object.assign({},S.set,j.data.set);
       // sweat tests merge by start time; a test running here stays running
       const got=new Set(mine.map(t=>t.ts));S.set.sweat=mine.concat((Array.isArray(j.data.set.sweat)?j.data.set.sweat:[]).filter(t=>t&&AMAP[t.act]&&Number(t.min)>0&&Number(t.pre)>0&&Number(t.post)>0&&!got.has(t.ts)));
       if(on)S.set.sweatOn=on;else delete S.set.sweatOn}
-    fixBottles();save();applyTheme();fillSettings();marks();render();m.textContent='Backup restored.'}
+    fixBottles();const kept=save();applyTheme();fillSettings();marks();render();m.textContent=!kept?'NOT saved. See the message at the top.':mineWins?'Backup merged in. Your current settings were kept.':'Backup restored.'}
   catch(err){m.textContent='That file is not an Iron Canteen backup.'}
   e.target.value=''});
 
